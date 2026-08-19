@@ -5,13 +5,8 @@
 -- mettre des commentaires que quand c'est strictement nécessaires et ne pas mettre de commentaires qui ne sont pas des invariants
 -- le schéma doit toujours être identique à la base de données
 -- utiliser le préfixe "medusa_collection" pour le nom des tables
+-- Toute la logique métier doit résider exclusivement dans la couche applicative. La base de données (fonctions, contraintes) ne doit être utilisée que pour valider la cohérence et l'intégrité des données à l'écriture.
 -- ===========================================================================
-
--- ===========================================================================
--- EXTENSIONS
--- ===========================================================================
-
-CREATE EXTENSION IF EXISTS "uuid-ossp";
 
 -- ===========================================================================
 -- TABLES
@@ -19,16 +14,38 @@ CREATE EXTENSION IF EXISTS "uuid-ossp";
 
 CREATE TABLE medusa_collection_roles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL UNIQUE
+    name VARCHAR(255) NOT NULL UNIQUE,
+    CONSTRAINT medusa_collection_roles_name_check CHECK (name IN ('admin', 'client'))
 );
 
 CREATE TABLE medusa_collection_users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    id_role UUID REFERENCES medusa_collection_roles(id) ON DELETE SET NULL,
-    name VARCHAR(255) NOT NULL,
+    id_role UUID NOT NULL REFERENCES medusa_collection_roles(id) ON DELETE RESTRICT,
+    last_name VARCHAR(255) NOT NULL,
     first_name VARCHAR(255),
-    password TEXT NOT NULL, -- stocke le mot de passe hashé en chaîne de caractère
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password TEXT NOT NULL,
     is_active BOOLEAN DEFAULT true NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    updated_at TIMESTAMPTZ
+    updated_at TIMESTAMPTZ,
+    CONSTRAINT medusa_collection_users_email_normalized_check CHECK (email = LOWER(BTRIM(email)))
 );
+
+CREATE TABLE medusa_collection_auth_sessions (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES medusa_collection_users(id) ON DELETE CASCADE,
+    current_token_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT medusa_collection_auth_sessions_token_hash_check CHECK (current_token_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT medusa_collection_auth_sessions_expiration_check CHECK (expires_at > created_at)
+);
+
+-- ===========================================================================
+-- INITIAL DATA
+-- ===========================================================================
+
+INSERT INTO medusa_collection_roles (name)
+VALUES ('admin'), ('client')
+ON CONFLICT (name) DO NOTHING;
