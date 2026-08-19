@@ -82,6 +82,13 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .create-account > button { margin: auto; padding: 0; border: 0; background: none; color: var(--gold-light); text-decoration: underline; display: flex; align-items: center; gap: 14px; font: 500 16px 'Cormorant Garamond', serif; cursor: pointer; }
 .create-account > button svg { width: 17px; }
 .login-view > .security-note { margin-top: 26px; }
+.register-card { padding: 30px 40px 28px; }
+.register-card h2 { margin-bottom: 18px; }
+.register-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 14px; }
+.register-field-group { min-width: 0; }
+.register-field-group--wide { grid-column: 1 / -1; }
+.register-card .field { margin-bottom: 14px; }
+.register-card .submit-button { margin-top: 4px; }
 
 @keyframes enter { from { opacity: 0; transform: translateY(10px); } }
 @media (max-height: 820px) and (min-width: 901px) { .stage { padding: 18px 0; transform: scale(.9); transform-origin: center; } .stage--login { transform: scale(.86); } }
@@ -101,5 +108,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   .portal-grid { grid-template-columns: 1fr; }
   .portal-card__inner { min-height: 360px; }
   .login-card { padding: 31px 24px 28px; }
+  .register-fields { grid-template-columns: 1fr; }
+  .register-field-group--wide { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; } }
