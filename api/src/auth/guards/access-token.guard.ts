@@ -5,6 +5,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { UserStatus } from '../../common/auth/user-status.enum';
+import { UsersRepository } from '../../users/users.repository';
 import { IS_PUBLIC_KEY } from '../auth.constants';
 import { AuthTokenService } from '../auth-token.service';
 import type { PossiblyAuthenticatedRequest } from '../auth.types';
@@ -14,6 +16,7 @@ export class AccessTokenGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly tokenService: AuthTokenService,
+    private readonly usersRepository: UsersRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -29,8 +32,14 @@ export class AccessTokenGuard implements CanActivate {
     const request = context
       .switchToHttp()
       .getRequest<PossiblyAuthenticatedRequest>();
+
     const token = this.extractBearerToken(request.headers.authorization);
     const payload = await this.tokenService.verifyAccessToken(token);
+    const status = await this.usersRepository.findStatusById(payload.sub);
+
+    if (status !== UserStatus.Active) {
+      throw new UnauthorizedException('Invalid or expired access token');
+    }
 
     request.user = {
       userId: payload.sub,

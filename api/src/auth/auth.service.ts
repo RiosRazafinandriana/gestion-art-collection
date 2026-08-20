@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { UserStatus } from '../common/auth/user-status.enum';
 import { UsersRepository } from '../users/users.repository';
 import { AuthSessionsRepository } from './auth-sessions.repository';
 import { AuthTokenService } from './auth-token.service';
@@ -20,7 +21,7 @@ export class AuthService {
   ) {}
 
   async register(request: RegisterDto): Promise<void> {
-    const firstName = request.first_name?.trim();
+    const firstName = request.first_name.trim();
     const passwordHash = await bcrypt.hash(
       request.password,
       PASSWORD_HASH_ROUNDS,
@@ -28,7 +29,7 @@ export class AuthService {
 
     await this.usersRepository.createClient({
       lastName: request.last_name.trim(),
-      firstName: firstName || null,
+      firstName,
       email: request.email.trim().toLowerCase(),
       passwordHash,
     });
@@ -43,7 +44,12 @@ export class AuthService {
       user?.passwordHash ?? INVALID_PASSWORD_HASH,
     );
 
-    if (!user || !passwordMatches || !user.isActive || !user.role) {
+    if (
+      !user ||
+      !passwordMatches ||
+      user.status !== UserStatus.Active ||
+      !user.role
+    ) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -72,7 +78,7 @@ export class AuthService {
     const payload = await this.tokenService.verifyRefreshToken(refreshToken);
     const user = await this.usersRepository.findById(payload.sub);
 
-    if (!user || !user.isActive || !user.role) {
+    if (!user || user.status !== UserStatus.Active || !user.role) {
       await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
       throw new UnauthorizedException('Invalid or expired refresh token');
     }

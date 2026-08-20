@@ -6,28 +6,29 @@ import {
 } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isRole, Role } from '../common/auth/role.enum';
+import { isUserStatus, UserStatus } from '../common/auth/user-status.enum';
 import { SUPABASE_CLIENT } from '../config/supabase.provider';
 
 const USER_AUTH_SELECTION =
-  'id, password, is_active, role:medusa_collection_roles(name)';
+  'id, password, status, role:medusa_collection_roles(name)';
 
 interface UserAuthRow {
   id: string;
   password: string;
-  is_active: boolean;
+  status: unknown;
   role: { name: string } | null;
 }
 
 interface UserAuthRecord {
   id: string;
   passwordHash: string;
-  isActive: boolean;
+  status: UserStatus | null;
   role: Role | null;
 }
 
 interface CreateClientInput {
   lastName: string;
-  firstName: string | null;
+  firstName: string;
   email: string;
   passwordHash: string;
 }
@@ -99,11 +100,25 @@ export class UsersRepository {
     return user ? this.toAuthRecord(user) : null;
   }
 
+  async findStatusById(id: string): Promise<UserStatus | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select('status')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve user status');
+    }
+
+    return isUserStatus(data?.status) ? data.status : null;
+  }
+
   private toAuthRecord(user: UserAuthRow): UserAuthRecord {
     return {
       id: user.id,
       passwordHash: user.password,
-      isActive: user.is_active,
+      status: isUserStatus(user.status) ? user.status : null,
       role: isRole(user.role?.name) ? user.role.name : null,
     };
   }

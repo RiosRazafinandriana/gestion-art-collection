@@ -1,4 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import RequireRole from './auth/RequireRole'
+import { AccountPendingScreen } from './components/auth/AccountPendingScreen'
+import AdminPage from './pages/AdminPage'
+import ClientPage from './pages/ClientPage'
 import LoginPage from './pages/LoginPage'
 import PortalChooserPage from './pages/PortalChooserPage'
 import RegisterPage from './pages/RegisterPage'
@@ -10,6 +14,23 @@ function App() {
       <Route path="/client" element={<LoginPage key="client" portal="client" />} />
       <Route path="/client/register" element={<RegisterPage />} />
       <Route path="/representative" element={<LoginPage key="representative" portal="representative" />} />
+      <Route
+        path="/client/dashboard"
+        element={
+          <RequireRole role="client">
+            <ClientPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <RequireRole role="admin">
+            <AdminPage />
+          </RequireRole>
+        }
+      />
+      <Route path="/pending" element={<AccountPendingScreen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
