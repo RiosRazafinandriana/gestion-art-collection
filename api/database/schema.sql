@@ -27,6 +27,7 @@ CREATE TABLE medusa_collection_users (
     password TEXT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'pending', -- préciser 'active' si admin
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    validated_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ,
     CONSTRAINT medusa_collection_users_email_normalized_check CHECK (email = LOWER(BTRIM(email))),
     CONSTRAINT medusa_collection_users_status_check CHECK (status IN('pending', 'active', 'rejected', 'suspended'))
