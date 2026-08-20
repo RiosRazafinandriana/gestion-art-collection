@@ -1,7 +1,6 @@
 import {
   IsByteLength,
   IsEmail,
-  IsOptional,
   IsString,
   Matches,
   MaxLength,
@@ -13,11 +12,10 @@ export class RegisterDto {
   @MaxLength(255)
   last_name!: string;
 
-  @IsOptional()
   @IsString()
   @Matches(/\S/)
   @MaxLength(255)
-  first_name?: string;
+  first_name!: string;
 
   @IsEmail()
   @MaxLength(254)

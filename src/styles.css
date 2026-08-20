@@ -71,11 +71,15 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .field > svg { width: 19px; color: var(--gold-light); stroke-width: 1.4; flex: 0 0 auto; }
 .field input { border: 0; outline: 0; background: none; color: var(--ivory); width: 100%; min-width: 0; font-size: 13px; }
 .field input::placeholder { color: #8e857b; }
+.field:has(input[aria-invalid="true"]) { border-color: #c86d64; box-shadow: 0 0 0 3px rgba(200,109,100,.1); }
 .eye-button { border: 0; background: none; color: #d2c6b5; padding: 3px; display: grid; cursor: pointer; }
 .eye-button svg { width: 19px; }
 .forgot { border: 0; background: none; color: var(--gold-light); text-decoration: underline; display: block; margin: -4px 0 21px auto; padding: 0; font-size: 11px; cursor: pointer; }
 .submit-button { width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; position: relative; font: 500 19px 'Cormorant Garamond', serif; }
 .submit-button svg { position: absolute; right: 20px; width: 22px; }
+.submit-button:disabled { cursor: wait; opacity: .62; transform: none; filter: none; }
+.field-error { color: #e99a91; font-size: 11px; line-height: 1.4; margin: -10px 0 13px; }
+.form-error { color: #f0b1aa; background: rgba(112,33,28,.28); border: 1px solid rgba(213,101,91,.48); border-radius: 5px; font-size: 11px; line-height: 1.5; margin: 5px 0 15px; padding: 10px 12px; text-align: center; }
 .demo-message { color: var(--gold-light); text-align: center; font-size: 10px; margin: 10px 0 0; }
 .create-account .ornament-rule { max-width: 100%; width: 100%; margin: 26px 0 19px; }
 .create-account p { text-align: center; margin: 0 0 10px; color: #bdb2a4; font-size: 11px; }
@@ -89,6 +93,13 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .register-field-group--wide { grid-column: 1 / -1; }
 .register-card .field { margin-bottom: 14px; }
 .register-card .submit-button { margin-top: 4px; }
+.pending-card { text-align: center; }
+.pending-card__icon { display: block; width: 48px; height: 48px; margin: 0 auto 14px; color: var(--gold-light); stroke-width: 1.25; }
+.pending-card__message { color: #c5b9a9; font-size: 13px; line-height: 1.7; margin: 0 auto 25px; max-width: 430px; }
+.dashboard-placeholder, .auth-route-status { min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #070604; color: var(--ivory); text-align: center; }
+.dashboard-placeholder h1, .auth-route-status p { margin: 0; color: var(--gold-light); }
+.auth-route-status div { display: grid; gap: 18px; }
+.auth-route-status a { color: var(--gold-light); text-underline-offset: 4px; }
 
 @keyframes enter { from { opacity: 0; transform: translateY(10px); } }
 @media (max-height: 820px) and (min-width: 901px) { .stage { padding: 18px 0; transform: scale(.9); transform-origin: center; } .stage--login { transform: scale(.86); } }

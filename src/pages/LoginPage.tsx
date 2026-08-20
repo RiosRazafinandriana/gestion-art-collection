@@ -6,17 +6,59 @@ import DecorativeFrame from '../components/DecorativeFrame'
 import OrnamentRule from '../components/OrnamentRule'
 import PageShell from '../components/PageShell'
 import SecurityNote from '../components/SecurityNote'
+import { useAuth } from '../auth/AuthContext'
 import { portalCopy, type Portal } from '../portal'
 
 function LoginPage({ portal }: { portal: Portal }) {
   const navigate = useNavigate()
+  const { signIn } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const copy = portalCopy[portal]
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSubmitted(true)
+
+    if (isSubmitting) {
+      return
+    }
+
+    const form = new FormData(event.currentTarget)
+    const email = String(form.get('email') ?? '')
+    const password = String(form.get('password') ?? '')
+
+    setErrorMessage(null)
+    setIsSubmitting(true)
+
+    try {
+      const user = await signIn(email, password)
+      navigate(user.role === 'admin' ? '/admin/dashboard' : '/client/dashboard', {
+        replace: true,
+      })
+    } catch (error) {
+      const status =
+        typeof error === 'object' &&
+        error !== null &&
+        'status' in error &&
+        typeof error.status === 'number'
+          ? error.status
+          : null
+
+      if (status === 401) {
+        setErrorMessage('Identifiants incorrects ou compte non activé.')
+      } else if (status === 400) {
+        setErrorMessage('Vérifiez le format de l’adresse e-mail et du mot de passe.')
+      } else if (status !== null && status >= 500) {
+        setErrorMessage('Le service est momentanément indisponible. Veuillez réessayer plus tard.')
+      } else if (error instanceof TypeError) {
+        setErrorMessage('Impossible de joindre le service. Vérifiez votre connexion puis réessayez.')
+      } else {
+        setErrorMessage('La connexion a échoué. Veuillez réessayer.')
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -29,28 +71,52 @@ function LoginPage({ portal }: { portal: Portal }) {
         <section className="login-card">
           <DecorativeFrame crowned />
           <h2>{copy.prompt}</h2>
-          <form onSubmit={submit}>
+          <form onSubmit={submit} aria-busy={isSubmitting}>
             <label htmlFor={`${portal}-email`}>Email</label>
             <div className="field">
               <Mail aria-hidden="true" />
-              <input id={`${portal}-email`} name="email" type="email" autoComplete="email" placeholder={copy.emailPlaceholder} required />
+              <input
+                id={`${portal}-email`}
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder={copy.emailPlaceholder}
+                maxLength={254}
+                aria-describedby={errorMessage ? `${portal}-login-error` : undefined}
+                aria-invalid={errorMessage ? true : undefined}
+                onInput={() => setErrorMessage(null)}
+                disabled={isSubmitting}
+                required
+              />
             </div>
             <label htmlFor={`${portal}-password`}>Mot de passe</label>
             <div className="field">
               <LockKeyhole aria-hidden="true" />
-              <input id={`${portal}-password`} name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Votre mot de passe" minLength={6} required />
-              <button className="eye-button" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
+              <input
+                id={`${portal}-password`}
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Votre mot de passe"
+                maxLength={128}
+                aria-describedby={errorMessage ? `${portal}-login-error` : undefined}
+                aria-invalid={errorMessage ? true : undefined}
+                onInput={() => setErrorMessage(null)}
+                disabled={isSubmitting}
+                required
+              />
+              <button className="eye-button" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} disabled={isSubmitting}>
                 {showPassword ? <EyeOff /> : <Eye />}
               </button>
             </div>
             <button className="forgot" type="button">
               Mot de passe oublié ?
             </button>
-            <button className="submit-button" type="submit">
-              <span>Se connecter</span><ArrowRight />
+            <button className="submit-button" type="submit" disabled={isSubmitting}>
+              <span>{isSubmitting ? 'Connexion en cours…' : 'Se connecter'}</span><ArrowRight aria-hidden="true" />
             </button>
-            {submitted && <p className="demo-message" role="status">
-              La connexion sera reliée à l’API Rails lors de l’étape backend.
+            {errorMessage && <p id={`${portal}-login-error`} className="form-error" role="alert">
+              {errorMessage}
             </p>}
             {copy.account && <div className="create-account">
               <OrnamentRule />
