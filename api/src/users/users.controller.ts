@@ -13,8 +13,7 @@ export class UsersController {
         private readonly usersService: UsersService
     ){}
 
-    //@Roles(Role.Admin)
-    @Public()
+    @Roles(Role.Admin)
     @Get('clients')
     async findClientsByStatus(
         @Query() query: QueryClientsByStatusDto,

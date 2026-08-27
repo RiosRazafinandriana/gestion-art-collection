@@ -1,11 +1,14 @@
-import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMinSize, IsArray, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { UserStatus } from "src/common/auth/user-status.enum";
 
 export class QueryClientsByStatusDto {
-    @IsString()
-    @IsEnum(UserStatus)
-    status!: string;
+    @IsOptional()
+    @Transform(({ value }) => (typeof value === 'string' ? value.split(',') : value))
+    @IsArray()
+    @IsEnum(UserStatus, { each: true })
+    @ArrayMinSize(1, { message: 'Au moins un statut doit être fourni' })
+    statuses!: UserStatus[];
 
     @IsOptional()
     @IsString()

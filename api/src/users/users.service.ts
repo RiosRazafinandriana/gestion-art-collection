@@ -12,9 +12,9 @@ export class UsersService {
     async findClientsByStatus(
         queryDto: QueryClientsByStatusDto,
     ): Promise<PaginatedUsersRetrievedByStatusDto> {
-        const { status, search, page, page_size } = queryDto;
+        const { statuses, search, page, page_size } = queryDto;
 
-        const clientsByStatus = await this.usersRepository.findClientsByStatus(status, { search, page, pageSize: page_size });
+        const clientsByStatus = await this.usersRepository.findClientsByStatus(statuses, { search, page, pageSize: page_size });
 
         return {
             clients: clientsByStatus.data.map((user) => ({

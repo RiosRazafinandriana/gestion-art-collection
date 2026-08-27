@@ -123,8 +123,9 @@ export class UsersRepository {
     };
   }
 
+  // todo: ajouter un filtre conditionnel pour exclure les pending et rejected
   async findClientsByStatus(
-    status: string,
+    statuses: string[],
     options?: { search?: string; page?: number; pageSize?: number }
   ) {
     const page = options?.page ?? 1;
@@ -151,7 +152,7 @@ export class UsersRepository {
         `,
         { count: 'exact' }
       )
-      .eq('status', status)
+      .in('status', statuses)
       .eq('medusa_collection_roles.name', 'client')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
