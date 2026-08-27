@@ -122,4 +122,78 @@ export class UsersRepository {
       role: isRole(user.role?.name) ? user.role.name : null,
     };
   }
+
+  async findClientsByStatus(
+    status: string,
+    options?: { search?: string; page?: number; pageSize?: number }
+  ) {
+    const page = options?.page ?? 1;
+    const pageSize = options?.pageSize ?? 20;
+
+    // Calcul des bornes de pagination pour Postgres
+    const from = (page - 1) * pageSize; // calcul de l'offset (indice de départ) pour sauter les lignes des pages antérieures
+    const to = from + pageSize - 1; // calcul de l'index de destination
+
+    let query = this.supabase
+      .from('medusa_collection_users')
+      .select(
+        `
+          id,
+          last_name,
+          first_name,
+          email,
+          status,
+          created_at,
+          validated_at, 
+          medusa_collection_roles!inner(
+            name
+          )
+        `,
+        { count: 'exact' }
+      )
+      .eq('status', status)
+      .eq('medusa_collection_roles.name', 'client')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+
+    // Filtre de recherche si présent
+    if (options?.search) {
+      const term = `%${options.search}%`;
+      query = query.or(`first_name.ilike.${term},last_name.ilike.${term},email.ilike.${term}`);
+    }
+
+    // Application de la limite et de l'offset
+    const { data, error, count } = await query.range(from, to);
+
+    if (error) {
+      if (error.code === 'PGRST103') {
+          // Range hors limites : récupérer le count réel séparément
+          let countQuery = this.supabase
+            .from('medusa_collection_users')
+            .select('id, medusa_collection_roles!inner(name)', { count: 'exact', head: true })
+            .eq('status', status)
+            .eq('medusa_collection_roles.name', 'client');
+
+          // Réapplication du filtre de recherche si présent
+          if (options?.search) {
+            const term = `%${options.search}%`;
+            countQuery = countQuery.or(`first_name.ilike.${term},last_name.ilike.${term},email.ilike.${term}`);
+          }
+
+          const { count: realCount } = await countQuery;
+
+          return { data: [], count: realCount ?? 0 };
+      }
+
+
+      throw new InternalServerErrorException(
+        'Unable to retrieve user by status ' + status,
+      );
+    }
+
+    return { 
+      data: data || [], 
+      count: count ?? 0 
+    };
+  }
 }
