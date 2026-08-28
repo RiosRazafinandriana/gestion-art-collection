@@ -1,5 +1,5 @@
 interface ClientTabsProps {
-  pendingCount: number
+  pendingCount?: number
 }
 
 function ClientTabs({ pendingCount }: ClientTabsProps) {
@@ -25,9 +25,14 @@ function ClientTabs({ pendingCount }: ClientTabsProps) {
         aria-controls="registration-requests-panel"
       >
         <span>Demandes d’inscription</span>
-        <span className="admin-tab__badge" aria-label={`${pendingCount} demandes en attente`}>
-          {pendingCount}
-        </span>
+        {pendingCount !== undefined && (
+          <span
+            className="admin-tab__badge"
+            aria-label={`${pendingCount} ${pendingCount === 1 ? 'demande en attente' : 'demandes en attente'}`}
+          >
+            {pendingCount}
+          </span>
+        )}
       </button>
     </div>
   )

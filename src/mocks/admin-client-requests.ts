@@ -1,13 +1,9 @@
-export type RegistrationRequestStatus = 'pending'
+import type { RegistrationRequest } from '../types/registration-request'
 
-export interface RegistrationRequest {
-  id: string
-  firstName: string
-  lastName: string
-  email: string
-  requestedAt: string
-  status: RegistrationRequestStatus
-}
+export type {
+  RegistrationRequest,
+  RegistrationRequestStatus,
+} from '../types/registration-request'
 
 export const mockRegistrationRequests = [
   {

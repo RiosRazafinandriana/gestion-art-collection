@@ -549,6 +549,11 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   background: #101111;
 }
 
+.admin-select-control select:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
 .admin-tabs {
   display: flex;
   min-height: 58px;
@@ -662,6 +667,32 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   font-size: 12px;
   font-weight: 300;
   line-height: 1.45;
+}
+
+.admin-decision-feedback {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-decision-feedback:focus {
+  outline: 2px solid var(--admin-gold);
+  outline-offset: 3px;
+}
+
+.admin-decision-feedback--success {
+  border-color: rgba(61, 146, 75, .58);
+  color: #a9dcb1;
+  background: rgba(37, 101, 47, .16);
+}
+
+.admin-decision-feedback--error {
+  border-color: rgba(214, 42, 34, .58);
+  color: #f0b1aa;
+  background: rgba(112, 33, 28, .22);
 }
 
 .admin-filters {
@@ -798,6 +829,11 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   line-height: 1.4;
 }
 
+.admin-table-summary:focus-visible {
+  outline: 2px solid var(--admin-gold);
+  outline-offset: 3px;
+}
+
 .admin-table-scroll {
   width: 100%;
   overflow-x: auto;
@@ -898,6 +934,11 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   text-underline-offset: 17px;
 }
 
+.admin-table__sort:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
 .admin-table__user {
   display: flex;
   min-width: 0;
@@ -985,6 +1026,10 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   stroke-width: 1.7;
 }
 
+.admin-action-button__spinner {
+  animation: admin-spinner .8s linear infinite;
+}
+
 .admin-action-button--approve {
   color: var(--admin-green);
   border-color: rgba(61, 146, 75, .72);
@@ -1058,6 +1103,14 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   height: 16px;
 }
 
+.admin-pagination__ellipsis {
+  display: grid;
+  width: 20px;
+  height: 36px;
+  place-items: center;
+  color: #77716b;
+}
+
 .admin-page-size {
   display: flex;
   align-items: center;
@@ -1109,6 +1162,10 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 @keyframes admin-page-enter {
   from { opacity: 0; transform: translateY(5px); }
+}
+
+@keyframes admin-spinner {
+  to { transform: rotate(1turn); }
 }
 
 @media (max-width: 1100px) {
@@ -1320,5 +1377,9 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   .admin-action-button,
   .admin-table tbody tr {
     transition: none;
+  }
+
+  .admin-action-button__spinner {
+    animation: none;
   }
 }

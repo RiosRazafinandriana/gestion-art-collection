@@ -3,7 +3,6 @@ import { ArrayMinSize, IsArray, IsEnum, IsInt, IsOptional, IsString, Max, Min } 
 import { UserStatus } from "src/common/auth/user-status.enum";
 
 export class QueryClientsByStatusDto {
-    @IsOptional()
     @Transform(({ value }) => (typeof value === 'string' ? value.split(',') : value))
     @IsArray()
     @IsEnum(UserStatus, { each: true })

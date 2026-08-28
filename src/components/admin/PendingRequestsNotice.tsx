@@ -12,7 +12,7 @@ function PendingRequestsNotice({ pendingCount }: PendingRequestsNoticeProps) {
       </span>
       <div className="admin-notice__copy">
         <h2 id="pending-requests-notice-title" className="admin-notice__title">
-          {pendingCount} demandes en attente de traitement
+          {pendingCount} {pendingCount === 1 ? 'demande en attente' : 'demandes en attente'} de traitement
         </h2>
         <p className="admin-notice__text">
           Examinez les informations fournies par les nouveaux utilisateurs et validez ou rejetez leur inscription.
