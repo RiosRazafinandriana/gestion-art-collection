@@ -6,11 +6,14 @@ import {
   type RegistrationDecisionStatus,
 } from '../api/users.api'
 import { useAuth } from '../auth/AuthContext'
+import AdminDecisionDialog from '../components/admin/AdminDecisionDialog'
 import AdminLayout from '../components/admin/AdminLayout'
 import AdminPageHeader from '../components/admin/AdminPageHeader'
 import ClientTabs from '../components/admin/ClientTabs'
 import PendingRequestsNotice from '../components/admin/PendingRequestsNotice'
-import RegistrationRequestsTable from '../components/admin/RegistrationRequestsTable'
+import RegistrationRequestsTable, {
+  type RegistrationRequestsTableHandle,
+} from '../components/admin/RegistrationRequestsTable'
 import type { RegistrationRequest } from '../types/registration-request'
 
 type RequestsLoadStatus = 'loading' | 'ready' | 'error'
@@ -26,10 +29,17 @@ interface DecisionInProgress {
   status: RegistrationDecisionStatus
 }
 
-interface DecisionFeedback {
-  kind: 'success' | 'error'
-  message: string
-}
+type DecisionDialogState =
+  | {
+      kind: 'confirm-rejection'
+      request: RegistrationRequest
+    }
+  | {
+      kind: 'success'
+      fullName: string
+      status: RegistrationDecisionStatus
+    }
+  | null
 
 const initialRequestsState: RequestsState = {
   status: 'loading',
@@ -74,11 +84,13 @@ function AdminPage() {
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [reloadVersion, setReloadVersion] = useState(0)
   const [decisionInProgress, setDecisionInProgress] = useState<DecisionInProgress | null>(null)
-  const [decisionFeedback, setDecisionFeedback] = useState<DecisionFeedback | null>(null)
+  const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState>(null)
+  const [decisionError, setDecisionError] = useState<string | null>(null)
   const requestIdRef = useRef(0)
   const decisionInFlightRef = useRef(false)
-  const decisionFeedbackRef = useRef<HTMLParagraphElement>(null)
-  const shouldFocusDecisionFeedbackRef = useRef(false)
+  const decisionErrorRef = useRef<HTMLParagraphElement>(null)
+  const rejectionTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const requestsTableRef = useRef<RegistrationRequestsTableHandle>(null)
 
   useEffect(() => {
     const requestId = ++requestIdRef.current
@@ -149,16 +161,12 @@ function AdminPage() {
   }, [accessToken, currentPage, reloadVersion, rowsPerPage])
 
   useEffect(() => {
-    if (
-      !shouldFocusDecisionFeedbackRef.current
-      || decisionFeedback?.kind !== 'success'
-    ) {
+    if (!decisionError) {
       return
     }
 
-    shouldFocusDecisionFeedbackRef.current = false
-    decisionFeedbackRef.current?.focus()
-  }, [decisionFeedback])
+    window.requestAnimationFrame(() => decisionErrorRef.current?.focus())
+  }, [decisionError])
 
   const total = requestsState.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / rowsPerPage))
@@ -180,28 +188,17 @@ function AdminPage() {
       return
     }
 
+    if (!accessToken) {
+      rejectionTriggerRef.current = null
+      setDecisionDialog(null)
+      setDecisionError('Votre session n’est plus disponible. Reconnectez-vous puis réessayez.')
+      return
+    }
+
     const fullName = getRequestFullName(request)
 
-    if (
-      status === 'rejected'
-      && !window.confirm(
-        `Refuser la demande de ${fullName} ?\n\nCette action ne pourra pas être annulée depuis cette page.`,
-      )
-    ) {
-      return
-    }
-
-    if (!accessToken) {
-      setDecisionFeedback({
-        kind: 'error',
-        message: 'Votre session n’est plus disponible. Reconnectez-vous puis réessayez.',
-      })
-      return
-    }
-
     decisionInFlightRef.current = true
-    shouldFocusDecisionFeedbackRef.current = false
-    setDecisionFeedback(null)
+    setDecisionError(null)
     setDecisionInProgress({ requestId: request.id, status })
 
     try {
@@ -214,13 +211,9 @@ function AdminPage() {
       const nextTotal = Math.max(0, (requestsState.total ?? 0) - 1)
       const nextLastPage = Math.max(1, Math.ceil(nextTotal / rowsPerPage))
       const nextPage = Math.min(currentPage, nextLastPage)
-      const actionLabel = status === 'active' ? 'validée' : 'refusée'
 
-      shouldFocusDecisionFeedbackRef.current = true
-      setDecisionFeedback({
-        kind: 'success',
-        message: `La demande de ${fullName} a été ${actionLabel}.`,
-      })
+      rejectionTriggerRef.current = null
+      setDecisionDialog({ kind: 'success', fullName, status })
       setRequestsState({
         status: 'loading',
         requests: [],
@@ -233,11 +226,9 @@ function AdminPage() {
         setCurrentPage(nextPage)
       }
     } catch (error: unknown) {
-      shouldFocusDecisionFeedbackRef.current = false
-      setDecisionFeedback({
-        kind: 'error',
-        message: getDecisionErrorMessage(error),
-      })
+      rejectionTriggerRef.current = null
+      setDecisionDialog(null)
+      setDecisionError(getDecisionErrorMessage(error))
     } finally {
       decisionInFlightRef.current = false
       setDecisionInProgress(null)
@@ -248,8 +239,44 @@ function AdminPage() {
     void processDecision(request, 'active')
   }
 
-  const rejectRequest = (request: RegistrationRequest) => {
-    void processDecision(request, 'rejected')
+  const rejectRequest = (request: RegistrationRequest, trigger: HTMLButtonElement) => {
+    if (decisionInFlightRef.current) {
+      return
+    }
+
+    rejectionTriggerRef.current = trigger
+    setDecisionError(null)
+    setDecisionDialog({ kind: 'confirm-rejection', request })
+  }
+
+  const cancelRejection = () => {
+    if (decisionInFlightRef.current) {
+      return
+    }
+
+    const trigger = rejectionTriggerRef.current
+    rejectionTriggerRef.current = null
+    setDecisionDialog(null)
+    window.requestAnimationFrame(() => {
+      if (trigger?.isConnected) {
+        trigger.focus()
+      } else {
+        requestsTableRef.current?.focusSummary()
+      }
+    })
+  }
+
+  const confirmRejection = () => {
+    if (decisionDialog?.kind !== 'confirm-rejection') {
+      return
+    }
+
+    void processDecision(decisionDialog.request, 'rejected')
+  }
+
+  const closeSuccessDialog = () => {
+    setDecisionDialog(null)
+    window.requestAnimationFrame(() => requestsTableRef.current?.focusSummary())
   }
 
   return (
@@ -266,18 +293,19 @@ function AdminPage() {
           {requestsState.total !== undefined && (
             <PendingRequestsNotice pendingCount={requestsState.total} />
           )}
-          {decisionFeedback && (
+          {decisionError && (
             <p
-              ref={decisionFeedbackRef}
-              className={`admin-decision-feedback admin-decision-feedback--${decisionFeedback.kind}`}
-              role={decisionFeedback.kind === 'error' ? 'alert' : 'status'}
-              aria-live={decisionFeedback.kind === 'error' ? 'assertive' : 'polite'}
+              ref={decisionErrorRef}
+              className="admin-decision-feedback admin-decision-feedback--error"
+              role="alert"
+              aria-live="assertive"
               tabIndex={-1}
             >
-              {decisionFeedback.message}
+              {decisionError}
             </p>
           )}
           <RegistrationRequestsTable
+            ref={requestsTableRef}
             requests={requestsState.requests}
             resultCount={total}
             currentPage={currentPage}
@@ -294,6 +322,26 @@ function AdminPage() {
           />
         </section>
       </div>
+
+      {decisionDialog?.kind === 'confirm-rejection' && (
+        <AdminDecisionDialog
+          kind="confirm-rejection"
+          fullName={getRequestFullName(decisionDialog.request)}
+          isProcessing={decisionInProgress?.requestId === decisionDialog.request.id
+            && decisionInProgress.status === 'rejected'}
+          onCancel={cancelRejection}
+          onConfirm={confirmRejection}
+        />
+      )}
+
+      {decisionDialog?.kind === 'success' && (
+        <AdminDecisionDialog
+          kind="success"
+          fullName={decisionDialog.fullName}
+          status={decisionDialog.status}
+          onClose={closeSuccessDialog}
+        />
+      )}
     </AdminLayout>
   )
 }

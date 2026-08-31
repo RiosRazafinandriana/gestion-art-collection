@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { forwardRef, useImperativeHandle, useRef } from 'react'
 import {
   Check,
   ChevronDown,
@@ -23,6 +23,10 @@ export interface RegistrationRequestSort {
   direction: SortDirection
 }
 
+export interface RegistrationRequestsTableHandle {
+  focusSummary: () => void
+}
+
 type PaginationItem = number | `ellipsis-${number}`
 
 interface RegistrationRequestsTableProps {
@@ -39,7 +43,7 @@ interface RegistrationRequestsTableProps {
   hasError?: boolean
   onRetry?: () => void
   onApprove: (request: RegistrationRequest) => void
-  onReject: (request: RegistrationRequest) => void
+  onReject: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   processingRequest?: {
     requestId: string
     status: RegistrationDecisionStatus
@@ -120,7 +124,10 @@ function getPaginationItems(currentPage: number, totalPages: number): Pagination
   })
 }
 
-function RegistrationRequestsTable({
+const RegistrationRequestsTable = forwardRef<
+  RegistrationRequestsTableHandle,
+  RegistrationRequestsTableProps
+>(function RegistrationRequestsTable({
   requests,
   resultCount,
   currentPage,
@@ -136,7 +143,7 @@ function RegistrationRequestsTable({
   onApprove,
   onReject,
   processingRequest = null,
-}: RegistrationRequestsTableProps) {
+}: RegistrationRequestsTableProps, forwardedRef) {
   const summaryRef = useRef<HTMLParagraphElement>(null)
   const firstVisibleRequest = resultCount === 0 ? 0 : ((currentPage - 1) * rowsPerPage) + 1
   const lastVisibleRequest = requests.length === 0
@@ -154,6 +161,8 @@ function RegistrationRequestsTable({
   const focusSummary = () => {
     window.requestAnimationFrame(() => summaryRef.current?.focus())
   }
+
+  useImperativeHandle(forwardedRef, () => ({ focusSummary }))
 
   const changePage = (page: number) => {
     onPageChange(page)
@@ -302,7 +311,7 @@ function RegistrationRequestsTable({
                             ? `Refus de la demande de ${fullName} en cours`
                             : `Refuser la demande de ${fullName}`}
                           aria-busy={isRejecting || undefined}
-                          onClick={() => onReject(request)}
+                          onClick={(event) => onReject(request, event.currentTarget)}
                         >
                           {isRejecting
                             ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
@@ -403,6 +412,6 @@ function RegistrationRequestsTable({
       )}
     </section>
   )
-}
+})
 
 export default RegistrationRequestsTable
