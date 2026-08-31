@@ -2,7 +2,7 @@
 
 ## 1. Statut et périmètre
 
-Cette charte formalise l’identité visuelle déjà établie dans le frontend Médusa. Elle constitue la référence v0 pour les futures interfaces publiques, les parcours d’accès et les formulaires d’authentification.
+Cette charte formalise l’identité visuelle déjà établie dans le frontend Médusa. Elle constitue la référence v0 pour les futures interfaces publiques, les parcours d’accès, les formulaires d’authentification et la première interface métier Admin Clients.
 
 Elle fixe :
 
@@ -11,9 +11,10 @@ Elle fixe :
 - les familles typographiques et leurs rôles ;
 - le style iconographique ;
 - le traitement des images, cadres, cartes, champs et actions principales ;
-- les principes de composition, de mouvement et d’adaptation responsive déjà éprouvés.
+- les principes de composition, de mouvement et d’adaptation responsive déjà éprouvés ;
+- les premières conventions de shell applicatif, de navigation, de filtrage et de présentation des données pour l’administration.
 
-Elle ne définit pas encore les conventions propres aux interfaces métier denses. Les tableaux, graphiques, filtres, navigations applicatives, statuts fonctionnels et composants d’administration restent hors périmètre de cette version.
+Les conventions métier définies dans cette version s’appliquent à l’écran Admin Clients décrit en section 14. Les composants métier qui n’y sont pas représentés restent hors périmètre et ne doivent pas être extrapolés sans validation.
 
 ## 2. Territoire de marque
 
@@ -64,7 +65,22 @@ Le bouton principal utilise :
 - Le blanc pur ne doit pas remplacer l’ivoire dans les interfaces de marque.
 - Les nombreuses nuances intermédiaires actuellement utilisées pour les dégradés et les ombres sont des ajustements de rendu, pas de nouvelles couleurs de référence.
 
-Les couleurs sémantiques de succès, d’erreur, d’avertissement, d’information et d’action destructive ne sont pas encore figées.
+### 3.4 Couleurs sémantiques de l’administration
+
+L’interface Admin Clients introduit une palette sémantique limitée :
+
+| Rôle | Valeur | Usage |
+| --- | --- | --- |
+| Succès | `#66B873` | Texte et icône de validation |
+| Bordure de succès | `rgba(61, 146, 75, 0.72)` | Contour des actions de validation |
+| Danger | `#EF4138` | Texte et icône de refus ou d’action destructive |
+| Bordure de danger | `rgba(214, 42, 34, 0.78)` | Contour des actions de refus |
+| Information et accent fonctionnel | `#D69A2B` | Information, détail, sélection et repère actif |
+| Accent fonctionnel atténué | `#B98029` | Texte ou contour secondaire de l’administration |
+| Surface d’information | `rgba(142, 91, 24, 0.22)` | Fond discret d’une icône ou d’un repère informatif |
+| Séparateur métier | `rgba(184, 124, 37, 0.22)` | Lignes de tableaux et délimitations de surfaces |
+
+Ces couleurs restent ponctuelles. Le vert est réservé à la validation, le rouge au refus ou au destructif, et l’or aux informations, détails et états actifs. Elles ne doivent jamais être le seul moyen de transmettre un état : une icône, un libellé ou un autre indicateur visuel explicite les accompagne toujours. Les grandes surfaces colorées restent exclues.
 
 ## 4. Typographie
 
@@ -117,6 +133,8 @@ Règles d’usage :
 - conserver son rendu net et éviter les effets additionnels, hors ombre portée sombre et discrète déjà utilisée ;
 - fournir le texte alternatif `Médusa` lorsqu’il est présenté comme une image informative.
 
+Dans le shell d’administration, le logo officiel reste inchangé. Le libellé de contexte « Admin » est un élément textuel séparé, placé à proximité ou sous le logo ; il ne doit être ni intégré au fichier image, ni présenté comme une variante recomposée du logo. Sa fonction est d’indiquer l’espace courant, pas de modifier la marque.
+
 Les largeurs observées dans les écrans de référence se situent entre `285 px` et `330 px`. La zone de protection, la taille minimale officielle et les variantes monochromes ne sont pas encore définies.
 
 ## 6. Photographie et arrière-plans
@@ -155,10 +173,13 @@ Le séparateur de référence est un filet doré en dégradé, interrompu par un
 
 ### 7.3 Angles et rayons
 
-- Les cartes principales utilisent des angles coupés de `7–9 px`.
+- Les cartes principales des parcours publics utilisent des angles coupés de `7–9 px`.
+- Les panneaux métier de l’administration utilisent un rayon de `6 px`.
 - Les champs et contrôles compacts utilisent un rayon discret de `5 px`.
+- Les actions compactes et contrôles de pagination utilisent un rayon de `4 px`.
+- Les badges compteurs utilisent un rayon de `7 px`.
 - Les boutons principaux restent rectangulaires.
-- Le cercle est réservé aux icônes emblématiques et au bouton de retour.
+- Le cercle est réservé aux icônes emblématiques, au bouton de retour et aux avatars d’initiales.
 - Les grands rayons arrondis et les formes en pilule ne font pas partie de la v0.
 
 ### 7.4 Ombres
@@ -223,6 +244,7 @@ Le label reste visible au-dessus du champ. Le placeholder ne remplace jamais le 
 - **Action principale** : bouton pleine largeur, dégradé bronze, bordure dorée, libellé en Cormorant Garamond et flèche alignée à droite.
 - **Action secondaire textuelle** : texte or lumineux, éventuellement souligné, sans surface dominante.
 - **Retour** : icône flèche dans un cercle doré, accompagnée d’un libellé sur les écrans suffisamment larges.
+- **Action métier compacte** : fond sombre, contour fin, icône et libellé Manrope ; elle emploie le vert pour valider, le rouge pour refuser et l’or pour consulter un détail ou réinitialiser.
 
 Une carte ou un panneau ne doit présenter qu’une action visuellement dominante à la fois.
 
@@ -265,30 +287,100 @@ Les messages fonctionnels doivent rester plus clairs que décoratifs, notamment 
 - Respecter la préférence de réduction des mouvements.
 - Vérifier les textes de petite taille et les contrastes avant toute généralisation à de nouveaux écrans.
 
-## 14. Éléments non figés en v0
+## 14. Interface métier — Admin Clients
 
-Les éléments suivants nécessitent des écrans métier représentatifs avant d’être intégrés à la charte :
+L’écran Admin Clients constitue la première référence pour les interfaces métier denses. Il prolonge l’identité Médusa avec une composition plus fonctionnelle : la hiérarchie, la lisibilité et la vitesse de lecture priment sur l’ornement.
 
-- grille et densité des interfaces d’administration ;
-- navigation principale, barre latérale et en-tête applicatif ;
-- tableaux, listes, fiches détaillées et pagination ;
-- filtres, recherche, onglets, menus et listes déroulantes ;
-- modales, notifications, infobulles et panneaux latéraux ;
-- badges et couleurs sémantiques ;
-- états vide, chargement, erreur, succès, désactivé et destructif ;
-- variantes secondaires et tertiaires des boutons ;
+### 14.1 Shell applicatif et navigation
+
+Sur grand écran, le shell repose sur deux zones :
+
+- une barre latérale de `254 px`, sur toute la hauteur utile ;
+- une zone de contenu fluide, avec `min-width: 0` afin de permettre le redimensionnement et le défilement interne des données.
+
+La barre latérale emploie un fond noir chaud et un séparateur métier fin. Elle réunit le logo officiel et son libellé « Admin » séparé, la navigation principale, les réglages puis l’identité du compte. L’entrée active associe une surface bronze très discrète, un accent doré et un contraste de texte renforcé ; l’état courant ne repose donc pas sur la couleur seule.
+
+Les contrôles de navigation utilisent des icônes Lucide accompagnées d’un libellé. Même lorsqu’une destination n’est pas encore branchée, ils conservent une sémantique de bouton, un ordre de tabulation cohérent et un focus visible.
+
+### 14.2 Composition, surfaces et densité
+
+Le contenu suit une grille verticale stable : en-tête de page, onglets, message d’information, filtres puis tableau. L’en-tête associe le titre et sa description à gauche, et le sélecteur de période à droite lorsque la largeur le permet.
+
+Les règles suivantes s’appliquent :
+
+- le titre de page utilise Cormorant Garamond ; les navigations, filtres, données et actions utilisent Manrope ;
+- les informations métier courantes se situent principalement entre `12 px` et `14 px`, avec une interligne suffisante ;
+- les panneaux restent noirs ou brun-noir, délimités par une bordure fine et un rayon de `6 px` ;
+- les lignes de tableau utilisent le séparateur `rgba(184, 124, 37, 0.22)` et une hauteur de référence proche de `51–52 px` ;
+- les cadres Art déco complexes ne sont pas répétés autour des surfaces fonctionnelles ;
+- les ombres restent noires et discrètes, sans halo global doré.
+
+### 14.3 Onglets et message d’information
+
+Les onglets reposent sur une ligne horizontale commune. L’onglet actif combine texte doré et soulignement ; un compteur peut être présenté dans un badge compact de rayon `7 px`. Le compteur complète le libellé et ne doit pas être l’unique nom accessible de l’onglet.
+
+Le message d’information emploie une surface sombre bordée, une icône dans un fond `rgba(142, 91, 24, 0.22)`, un intitulé ivoire et une explication beige. Il informe sans concurrencer les actions du tableau et utilise une région sémantique adaptée lorsque son contenu doit être annoncé.
+
+### 14.4 Recherche et filtres
+
+La zone de filtrage réunit une recherche principale, un filtre de date et une action de réinitialisation. La recherche occupe l’espace disponible ; les autres contrôles gardent une largeur stable sur grand écran.
+
+Les champs suivent le traitement défini en section 10.1. Chaque contrôle possède un nom accessible. Une recherche compacte peut utiliser un label visuellement masqué, mais son placeholder ne remplace jamais ce label. Les filtres visibles conservent leur label au-dessus du contrôle. L’action de réinitialisation associe une icône et un texte explicite.
+
+### 14.5 Tableau, actions et pagination
+
+Les données tabulaires sont rendues avec une structure de tableau sémantique. Les en-têtes identifient leurs colonnes et les contrôles de tri exposent leur état aux technologies d’assistance. Les avatars circulaires à initiales facilitent le balayage visuel mais ne remplacent jamais le nom textuel du client.
+
+Les actions de ligne sont des variantes compactes de même poids visuel :
+
+- « Valider » utilise le succès `#66B873` et sa bordure dédiée ;
+- « Refuser » utilise le danger `#EF4138` et sa bordure dédiée ;
+- « Voir les détails » utilise l’accent fonctionnel `#D69A2B`.
+
+Chaque action associe une icône à un libellé. Leur fond reste sombre afin de conserver une hiérarchie secondaire par rapport au contenu et d’éviter plusieurs actions dominantes dans une même ligne.
+
+Le pied du tableau présente le résumé des résultats, les pages disponibles et le nombre de lignes par page. La page courante combine bordure dorée, contraste de texte et état accessible. Les flèches seules reçoivent un nom accessible. Les contrôles de pagination utilisent un rayon de `4 px`.
+
+### 14.6 Responsive
+
+Les seuils de référence de l’administration sont `1100 px`, `700 px` et `320 px` :
+
+- au-dessus de `1100 px`, la barre latérale de `254 px` reste visible et le contenu est fluide ;
+- à `1100 px` et moins, la barre latérale devient un tiroir superposé de largeur `min(310px, calc(100vw - 52px))`, avec un bouton d’ouverture clairement nommé, un contrôle de fermeture et un voile de fond ;
+- à `700 px` et moins, l’en-tête, les filtres et la pagination s’empilent, les onglets peuvent défiler horizontalement et les marges deviennent plus compactes ;
+- à `320 px`, le tiroir utilise `calc(100vw - 24px)` afin de préserver une marge visible.
+
+Le tableau conserve sa structure et défile horizontalement dans son conteneur lorsque toutes ses colonnes ne tiennent plus. Il ne se transforme pas automatiquement en cartes. Le focus doit rester visible pendant ce défilement, le contenu ne doit pas provoquer de débordement global, et les commandes de ligne doivent rester utilisables au clavier comme au tactile.
+
+### 14.7 États et interactions
+
+Tous les contrôles métier prévoient au minimum les états repos, survol, focus visible, actif ou sélectionné et désactivé. Le survol renforce légèrement la bordure ou la luminosité sans déplacement susceptible de perturber un tableau dense. Le focus utilise un contour suffisamment contrasté et ne se confond pas avec l’état actif.
+
+Les états de validation et de refus associent couleur, icône et texte. Un contrôle désactivé conserve son libellé lisible, réduit son contraste sans disparaître et ne réagit pas au survol. Les changements courts respectent `prefers-reduced-motion` conformément à la section 11.
+
+## 15. Éléments non figés en v0
+
+Les éléments suivants nécessitent encore des écrans métier représentatifs avant d’être intégrés à la charte :
+
+- graphiques, indicateurs agrégés et tableaux de bord analytiques ;
+- fiches détaillées et formulaires métier complexes ;
+- modales, notifications temporaires, infobulles et panneaux de détail latéraux ;
+- badges de statut métier autres que le compteur d’onglet ;
+- états vide, chargement, erreur système et chargement progressif des données ;
+- variantes de boutons qui ne sont ni les actions publiques existantes ni les actions compactes de l’administration ;
 - échelle complète des espacements, rayons, ombres et niveaux d’élévation ;
-- règles officielles de protection et variantes du logo ;
+- règles officielles de protection et véritables variantes du logo, le libellé « Admin » n’étant pas une variante ;
 - comportement des graphiques et visualisations de données.
 
-Ces éléments ne doivent pas être déduits automatiquement des écrans d’authentification. Leur conception devra prolonger les fondations de cette v0 tout en privilégiant la lisibilité et l’efficacité des usages métier.
+Ces éléments ne doivent pas être déduits automatiquement des écrans d’authentification ni du seul écran Admin Clients. Leur conception devra prolonger les fondations de cette v0 tout en privilégiant la lisibilité et l’efficacité des usages métier.
 
-## 15. Références d’implémentation
+## 16. Références d’implémentation
 
 Les écrans de référence de la v0 sont :
 
 - [`PortalChooserPage`](../src/pages/PortalChooserPage.tsx) ;
 - [`LoginPage`](../src/pages/LoginPage.tsx) ;
-- [`RegisterPage`](../src/pages/RegisterPage.tsx).
+- [`RegisterPage`](../src/pages/RegisterPage.tsx) ;
+- [`AdminPage`](../src/pages/AdminPage.tsx), pour les conventions métier de la section 14.
 
 Les styles actuellement associés sont centralisés dans [`src/styles.css`](../src/styles.css). Toute future évolution de la charte devra vérifier la cohérence entre ce document, les composants partagés et leur rendu réel.
