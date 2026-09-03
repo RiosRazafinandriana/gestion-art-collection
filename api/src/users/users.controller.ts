@@ -14,11 +14,12 @@ import { QueryClientsByStatusDto } from './dto/retrieval/query-clients-by-status
 import { RegistrationDecisionDto } from './dto/validateRegistration/registration-decision.dto';
 import { UsersService } from './users.service';
 
+
+@Roles(Role.Admin)
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Roles(Role.Admin)
   @Get('clients')
   async findClientsByStatus(
     @Query() query: QueryClientsByStatusDto,
@@ -26,7 +27,6 @@ export class UsersController {
     return await this.usersService.findClientsByStatus(query);
   }
 
-  @Roles(Role.Admin)
   @Patch()
   @HttpCode(HttpStatus.NO_CONTENT)
   async processRegistrationDecision(

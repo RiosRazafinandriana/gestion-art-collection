@@ -46,7 +46,7 @@ CREATE TABLE medusa_collection_auth_sessions (
 
 CREATE TABLE medusa_collection_categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL,
+    name VARCHAR(255) NOT NULL UNIQUE,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ
 );
@@ -58,17 +58,22 @@ CREATE TABLE medusa_collection_products (
     image_url TEXT,
     price INTEGER NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    updated_at TIMESTAMPTZ
+    updated_at TIMESTAMPTZ,
+    CONSTRAINT unique_product_category_price UNIQUE (category_id, name, price)
 );
 
 CREATE TABLE medusa_collection_client_product_instance (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     client_id UUID REFERENCES medusa_collection_users(id) ON DELETE SET NULL,
     product_id UUID NOT NULL REFERENCES medusa_collection_products(id) ON DELETE RESTRICT,
-    status VARCHAR(20) NOT NULL DEFAULT 'owned',
+    source_record_id UUID NOT NULL,
+    source_line_index INTEGER NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ,
-    CONSTRAINT medusa_collection_client_product_instance_status_check CHECK (status IN ('owned', 'unowned'))
+    CONSTRAINT medusa_collection_client_product_instance_status_check CHECK (status IN ('pending', 'in_progress', 'active', 'inactive')),
+    CONSTRAINT medusa_collection_client_product_instance_source_index_check CHECK (source_line_index >= 0),
+    CONSTRAINT medusa_collection_client_product_instance_source_unique UNIQUE (source_record_id, source_line_index)
 );
 
 -- ===========================================================================
@@ -78,3 +83,102 @@ CREATE TABLE medusa_collection_client_product_instance (
 INSERT INTO medusa_collection_roles (name)
 VALUES ('admin'), ('client')
 ON CONFLICT (name) DO NOTHING;
+
+-- ============================================================================
+-- FUNCTIONS & TRIGGERS
+-- ============================================================================
+create or replace function public.medusa_send_commande_webhook()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  enriched_lignes jsonb;
+  enriched_record jsonb;
+  payload jsonb;
+begin
+
+  /*
+   * On construit une COPIE enrichie de lignes.
+   *
+   * NEW.lignes n'est jamais modifié.
+   * Aucune donnée n'est écrite dans medusa_commandes.
+   */
+  select coalesce(
+    jsonb_agg(
+      case
+        when p.id is not null then
+          l.value || jsonb_build_object(
+            'famille',
+            p.famille::text
+          )
+        else
+          l.value
+      end
+      order by l.ordinality
+    ),
+    '[]'::jsonb
+  )
+  into enriched_lignes
+  from jsonb_array_elements(NEW.lignes)
+       with ordinality as l(value, ordinality)
+  left join public.medusa_pieces p
+    on p.id = case
+      when (l.value->>'pieceId') ~
+        '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+      then (l.value->>'pieceId')::uuid
+      else null
+    end;
+
+
+  /*
+   * Création d'une COPIE JSON du record.
+   *
+   * On remplace "lignes" uniquement dans cette copie.
+   */
+  enriched_record :=
+    to_jsonb(NEW)
+    || jsonb_build_object(
+      'lignes',
+      enriched_lignes
+    );
+
+
+  /*
+   * On reproduit la structure exacte
+   * d'un Database Webhook Supabase.
+   */
+  payload := jsonb_build_object(
+    'type', 'INSERT',
+    'table', TG_TABLE_NAME,
+    'record', enriched_record,
+    'schema', TG_TABLE_SCHEMA,
+    'old_record', null
+  );
+
+
+  /*
+   * Envoi HTTP asynchrone
+   * TO DO : trouver un moyen de passer l'url en env, ou demander à Ryan d'inclure la valeur de famille dans le jsonb des lignes
+   */
+  perform net.http_post(
+    url := 'http://localhost:3333/instances-product/webhook',
+    body := payload,
+    headers := jsonb_build_object(
+      'Content-Type',
+      'application/json'
+    ),
+    timeout_milliseconds := 5000
+  );
+
+
+  return NEW;
+
+end;
+$$;
+
+create trigger medusa_commandes_custom_webhook
+after insert on public.medusa_commandes
+for each row
+execute function public.medusa_send_commande_webhook();

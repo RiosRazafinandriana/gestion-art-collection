@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { ClientProductsInstancesModule } from './client-products-instances/client-products-instances.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { AuthModule } from './auth/auth.module';
       cache: true,
     }),
     AuthModule,
+    ClientProductsInstancesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -35,6 +35,10 @@ interface CreateClientInput {
   passwordHash: string;
 }
 
+interface ActiveClientRow {
+  id: string;
+}
+
 interface ClientByStatusRow {
   id: string;
   last_name: string;
@@ -100,6 +104,25 @@ export class UsersRepository {
 
     const user = data as unknown as UserAuthRow | null;
     return user ? this.toAuthRecord(user) : null;
+  }
+
+  async findActiveClientIdByEmail(email: string): Promise<string | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select('id, medusa_collection_roles!inner(name)')
+      .eq('email', email)
+      .eq('status', UserStatus.Active)
+      .eq('medusa_collection_roles.name', Role.Client)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to retrieve active client',
+      );
+    }
+
+    const client = data as unknown as ActiveClientRow | null;
+    return client?.id ?? null;
   }
 
   async findById(id: string): Promise<UserAuthRecord | null> {
