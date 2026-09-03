@@ -4,6 +4,7 @@ import { UsersModule } from '../users/users.module';
 import { ClientsProductsInstancesController } from './client-products-instances.controller';
 import { ClientsProductsInstancesRepository } from './client-products-instances.repository';
 import { ClientsProductsInstancesService } from './client-products-instances.service';
+import { WebhookSecretGuard } from './guards/webhook-secret.guard';
 
 @Module({
   imports: [SupabaseModule, UsersModule],
@@ -11,6 +12,7 @@ import { ClientsProductsInstancesService } from './client-products-instances.ser
   providers: [
     ClientsProductsInstancesRepository,
     ClientsProductsInstancesService,
+    WebhookSecretGuard,
   ],
 })
 export class ClientProductsInstancesModule {}

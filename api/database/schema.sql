@@ -87,6 +87,49 @@ ON CONFLICT (name) DO NOTHING;
 -- ============================================================================
 -- FUNCTIONS & TRIGGERS
 -- ============================================================================
+-- Pour définir les paramètres d'environnement :
+/*
+  do $$
+  declare
+    v_url_secret_id uuid;
+    v_webhook_secret_id uuid;
+  begin
+    -- 1. GESTION DE L'URL DU BACKEND
+    select id into v_url_secret_id
+    from vault.secrets
+    where name = 'backend_api_url';
+
+    if v_url_secret_id is not null then
+      perform vault.update_secret(
+        v_url_secret_id,
+        'https://api.votre-domaine.com/instances-product/webhook'
+      );
+    else
+      perform vault.create_secret(
+        'https://api.votre-domaine.com/instances-product/webhook',
+        'backend_api_url'
+      );
+    end if;
+
+    -- 2. GESTION DU SECRET WEBHOOK (X-Webhook-Secret)
+    select id into v_webhook_secret_id
+    from vault.secrets
+    where name = 'backend_webhook_secret';
+
+    if v_webhook_secret_id is not null then
+      perform vault.update_secret(
+        v_webhook_secret_id,
+        'VOTRE_SECRET_GENEREE_DE_32_OCTETS'
+      );
+    else
+      perform vault.create_secret(
+        'VOTRE_SECRET_GENEREE_DE_32_OCTETS',
+        'backend_webhook_secret'
+      );
+    end if;
+
+  end $$;
+*/
 create or replace function public.medusa_send_commande_webhook()
 returns trigger
 language plpgsql
@@ -97,7 +140,28 @@ declare
   enriched_lignes jsonb;
   enriched_record jsonb;
   payload jsonb;
+  v_api_url text;
+  v_webhook_secret text;
 begin
+
+  /*
+    * Récupération de l'URL du backend depuis Supabase Vault
+   */
+  select decrypted_secret into v_api_url
+  from vault.decrypted_secrets
+  where name = 'backend_api_url';
+
+  if v_api_url is null or v_api_url = '' then
+    raise exception 'Secret "backend_api_url" introuvable dans Supabase Vault';
+  end if;
+
+  select decrypted_secret into v_webhook_secret
+  from vault.decrypted_secrets
+  where name = 'backend_webhook_secret';
+
+  if v_webhook_secret is null or v_webhook_secret = '' then
+    raise exception 'Secret "backend_webhook_secret" introuvable dans Supabase Vault';
+  end if;
 
   /*
    * On construit une COPIE enrichie de lignes.
@@ -163,11 +227,13 @@ begin
    * TO DO : trouver un moyen de passer l'url en env, ou demander à Ryan d'inclure la valeur de famille dans le jsonb des lignes
    */
   perform net.http_post(
-    url := 'http://localhost:3333/instances-product/webhook',
+    url := v_api_url,
     body := payload,
     headers := jsonb_build_object(
       'Content-Type',
-      'application/json'
+      'application/json',
+      'X-Webhook-Secret',
+      v_webhook_secret
     ),
     timeout_milliseconds := 5000
   );
