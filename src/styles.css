@@ -1278,22 +1278,22 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   gap: 18px;
 }
 
-.admin-table--terminal-orders {
+.admin-table--status-orders {
   min-width: 760px;
 }
 
-.admin-table--terminal-orders th:first-child,
-.admin-table--terminal-orders td:first-child {
+.admin-table--status-orders th:first-child,
+.admin-table--status-orders td:first-child {
   width: 45%;
 }
 
-.admin-table--terminal-orders th:nth-child(2),
-.admin-table--terminal-orders td:nth-child(2) {
+.admin-table--status-orders th:nth-child(2),
+.admin-table--status-orders td:nth-child(2) {
   width: 30%;
 }
 
-.admin-table--terminal-orders th:last-child,
-.admin-table--terminal-orders td:last-child {
+.admin-table--status-orders th:last-child,
+.admin-table--status-orders td:last-child {
   width: 25%;
 }
 
@@ -1720,7 +1720,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
     min-width: 1010px;
   }
 
-  .admin-table--terminal-orders {
+  .admin-table--status-orders {
     min-width: 760px;
   }
 }
@@ -1861,7 +1861,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
     min-width: 1010px;
   }
 
-  .admin-table--terminal-orders {
+  .admin-table--status-orders {
     min-width: 740px;
   }
 

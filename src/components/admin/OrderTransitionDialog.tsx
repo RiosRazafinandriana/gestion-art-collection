@@ -177,7 +177,7 @@ function OrderTransitionDialog({
             {isProcessing && (
               <LoaderCircle className="admin-decision-dialog__spinner" aria-hidden="true" />
             )}
-            <span>{isProcessing ? `${isCompletion ? 'Finalisation' : 'Annulation'} en cours…` : `Confirmer la ${actionName}`}</span>
+            <span>{isProcessing ? `${isCompletion ? 'Finalisation' : 'Annulation'} en cours…` : `Confirmer ${actionName}`}</span>
           </button>
         </div>
       </div>

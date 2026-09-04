@@ -152,7 +152,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
   const isPendingValidation = mode === 'pending-validation'
   const isInProgressManagement = mode === 'in-progress-management'
   const hasDecisionActions = isPendingValidation || isInProgressManagement
-  const showsStatus = mode === 'overview'
+  const showsStatus = !hasDecisionActions
   const tableLabel = isPendingValidation
     ? 'Commandes à valider'
     : isInProgressManagement
@@ -232,7 +232,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
           aria-label="Tableau des commandes défilable horizontalement"
         >
           <table
-            className={`admin-table admin-table--orders ${hasDecisionActions ? 'admin-table--action-orders' : ''} ${mode === 'terminal' ? 'admin-table--terminal-orders' : ''}`}
+            className={`admin-table admin-table--orders ${hasDecisionActions ? 'admin-table--action-orders' : 'admin-table--status-orders'}`}
             aria-label={tableLabel}
           >
             <thead>
@@ -250,7 +250,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                   </button>
                 </th>
                 {showsStatus && <th scope="col">Statut</th>}
-                <th scope="col">Actions</th>
+                {hasDecisionActions && <th scope="col">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -285,43 +285,43 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                         </span>
                       </td>
                     )}
-                    <td>
-                      <div className="admin-table__actions">
-                        {isPendingValidation && (
-                          <button
-                            className="admin-action-button admin-action-button--approve"
-                            type="button"
-                            disabled={actionsDisabled}
-                            aria-label={isValidating
-                              ? `Validation de la commande de ${fullName} en cours`
-                              : `Valider la commande de ${fullName}`}
-                            aria-busy={isValidating || undefined}
-                            onClick={() => onValidate(order)}
-                          >
-                            {isValidating
-                              ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
-                              : <Check aria-hidden="true" />}
-                            <span>{isValidating ? 'Validation…' : 'Valider'}</span>
-                          </button>
-                        )}
-                        {isInProgressManagement && (
-                          <button
-                            className="admin-action-button admin-action-button--approve"
-                            type="button"
-                            disabled={actionsDisabled}
-                            aria-label={isCompleting
-                              ? `Finalisation de la commande de ${fullName} en cours`
-                              : `Terminer la commande de ${fullName}`}
-                            aria-busy={isCompleting || undefined}
-                            onClick={(event) => onComplete(order, event.currentTarget)}
-                          >
-                            {isCompleting
-                              ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
-                              : <Check aria-hidden="true" />}
-                            <span>{isCompleting ? 'Finalisation…' : 'Terminer'}</span>
-                          </button>
-                        )}
-                        {hasDecisionActions && (
+                    {hasDecisionActions && (
+                      <td>
+                        <div className="admin-table__actions">
+                          {isPendingValidation && (
+                            <button
+                              className="admin-action-button admin-action-button--approve"
+                              type="button"
+                              disabled={actionsDisabled}
+                              aria-label={isValidating
+                                ? `Validation de la commande de ${fullName} en cours`
+                                : `Valider la commande de ${fullName}`}
+                              aria-busy={isValidating || undefined}
+                              onClick={() => onValidate(order)}
+                            >
+                              {isValidating
+                                ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
+                                : <Check aria-hidden="true" />}
+                              <span>{isValidating ? 'Validation…' : 'Valider'}</span>
+                            </button>
+                          )}
+                          {isInProgressManagement && (
+                            <button
+                              className="admin-action-button admin-action-button--approve"
+                              type="button"
+                              disabled={actionsDisabled}
+                              aria-label={isCompleting
+                                ? `Finalisation de la commande de ${fullName} en cours`
+                                : `Terminer la commande de ${fullName}`}
+                              aria-busy={isCompleting || undefined}
+                              onClick={(event) => onComplete(order, event.currentTarget)}
+                            >
+                              {isCompleting
+                                ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
+                                : <Check aria-hidden="true" />}
+                              <span>{isCompleting ? 'Finalisation…' : 'Terminer'}</span>
+                            </button>
+                          )}
                           <button
                             className="admin-action-button admin-action-button--reject"
                             type="button"
@@ -337,21 +337,21 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                               : <CircleX aria-hidden="true" />}
                             <span>{isCancelling ? 'Annulation…' : 'Annuler'}</span>
                           </button>
-                        )}
-                        <button
-                          className="admin-action-button admin-action-button--details"
-                          type="button"
-                          disabled={hasDecisionActions ? actionsDisabled : true}
-                          aria-disabled="true"
-                          aria-label={`Voir la commande de ${fullName}`}
-                          title="Le détail de la commande sera disponible prochainement"
-                          onClick={(event) => event.preventDefault()}
-                        >
-                          <Eye aria-hidden="true" />
-                          <span>Voir la commande</span>
-                        </button>
-                      </div>
-                    </td>
+                          <button
+                            className="admin-action-button admin-action-button--details"
+                            type="button"
+                            disabled={actionsDisabled}
+                            aria-disabled="true"
+                            aria-label={`Voir la commande de ${fullName}`}
+                            title="Le détail de la commande sera disponible prochainement"
+                            onClick={(event) => event.preventDefault()}
+                          >
+                            <Eye aria-hidden="true" />
+                            <span>Voir la commande</span>
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 )
               })}
