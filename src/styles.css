@@ -1113,6 +1113,35 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   padding-right: 1px;
 }
 
+.admin-table--clients {
+  min-width: 920px;
+}
+
+.admin-table--clients th:first-child,
+.admin-table--clients td:first-child {
+  width: 22%;
+}
+
+.admin-table--clients th:nth-child(2),
+.admin-table--clients td:nth-child(2) {
+  width: 25%;
+}
+
+.admin-table--clients th:nth-child(3),
+.admin-table--clients td:nth-child(3) {
+  width: 22%;
+}
+
+.admin-table--clients th:nth-child(4),
+.admin-table--clients td:nth-child(4) {
+  width: 12%;
+}
+
+.admin-table--clients th:last-child,
+.admin-table--clients td:last-child {
+  width: 19%;
+}
+
 .admin-table tbody tr:last-child td {
   border-bottom-color: rgba(184, 124, 37, .08);
 }
@@ -1189,6 +1218,28 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .admin-table__date {
   color: #aaa39c;
   font-size: 12px;
+}
+
+.admin-status-badge {
+  display: inline-flex;
+  min-height: 31px;
+  align-items: center;
+  padding: 0 13px;
+  border: 1px solid;
+  border-radius: 4px;
+  background: rgba(5, 6, 6, .48);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.admin-status-badge--active {
+  border-color: rgba(61, 146, 75, .72);
+  color: var(--admin-green);
+}
+
+.admin-status-badge--suspended {
+  border-color: rgba(214, 42, 34, .78);
+  color: var(--admin-red);
 }
 
 .admin-table__actions {
@@ -1444,6 +1495,10 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   .admin-table {
     min-width: 1050px;
   }
+
+  .admin-table--clients {
+    min-width: 920px;
+  }
 }
 
 @media (max-width: 700px) {
@@ -1549,6 +1604,10 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
   .admin-table {
     min-width: 1010px;
+  }
+
+  .admin-table--clients {
+    min-width: 920px;
   }
 
   .admin-table-footer {

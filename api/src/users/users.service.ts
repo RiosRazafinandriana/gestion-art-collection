@@ -11,11 +11,17 @@ export class UsersService {
   async findClientsByStatus(
     queryDto: QueryClientsByStatusDto,
   ): Promise<PaginatedUsersRetrievedByStatusDto> {
-    const { statuses, search, page, page_size } = queryDto;
+    const { statuses, search, page, page_size, sort_by, sort_order } = queryDto;
 
     const clientsByStatus = await this.usersRepository.findClientsByStatus(
       statuses,
-      { search, page, pageSize: page_size },
+      {
+        search,
+        page,
+        pageSize: page_size,
+        sortBy: sort_by,
+        sortOrder: sort_order,
+      },
     );
 
     return {

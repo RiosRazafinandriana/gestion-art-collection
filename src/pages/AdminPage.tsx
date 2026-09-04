@@ -6,10 +6,11 @@ import {
   type RegistrationDecisionStatus,
 } from '../api/users.api'
 import { useAuth } from '../auth/AuthContext'
+import AllClientsPanel from '../components/admin/AllClientsPanel'
 import AdminDecisionDialog from '../components/admin/AdminDecisionDialog'
 import AdminLayout from '../components/admin/AdminLayout'
 import AdminPageHeader from '../components/admin/AdminPageHeader'
-import ClientTabs from '../components/admin/ClientTabs'
+import ClientTabs, { type ClientsTab } from '../components/admin/ClientTabs'
 import PendingRequestsNotice from '../components/admin/PendingRequestsNotice'
 import RegistrationRequestsTable, {
   type RegistrationRequestsTableHandle,
@@ -79,6 +80,7 @@ function getRequestFullName(request: RegistrationRequest): string {
 
 function AdminPage() {
   const { accessToken } = useAuth()
+  const [activeTab, setActiveTab] = useState<ClientsTab>('all-clients')
   const [requestsState, setRequestsState] = useState<RequestsState>(initialRequestsState)
   const [currentPage, setCurrentPage] = useState(1)
   const [rowsPerPage, setRowsPerPage] = useState(10)
@@ -283,12 +285,26 @@ function AdminPage() {
     <AdminLayout>
       <div className="admin-page" aria-labelledby="admin-clients-title">
         <AdminPageHeader />
-        <ClientTabs pendingCount={requestsState.total} />
+        <ClientTabs
+          activeTab={activeTab}
+          pendingCount={requestsState.total}
+          onTabChange={setActiveTab}
+        />
+
+        <section
+          id="all-clients-panel"
+          role="tabpanel"
+          aria-labelledby="all-clients-tab"
+          hidden={activeTab !== 'all-clients'}
+        >
+          <AllClientsPanel accessToken={accessToken} />
+        </section>
 
         <section
           id="registration-requests-panel"
           role="tabpanel"
           aria-labelledby="registration-requests-tab"
+          hidden={activeTab !== 'registration-requests'}
         >
           {requestsState.total !== undefined && (
             <PendingRequestsNotice pendingCount={requestsState.total} />
