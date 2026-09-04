@@ -1,14 +1,17 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  CircleX,
   Eye,
   LoaderCircle,
   SearchX,
   TriangleAlert,
 } from 'lucide-react'
+import type { AdminOrderDecisionStatus } from '../../api/orders.api'
 import type { AdminOrderSummary, OrderStatus } from '../../types/order'
 
 export type OrderSortDirection = 'ascending' | 'descending'
@@ -16,6 +19,12 @@ export type OrderSortDirection = 'ascending' | 'descending'
 export interface OrdersTableHandle {
   focusSummary: () => void
 }
+
+export type OrdersTableMode =
+  | 'overview'
+  | 'pending-validation'
+  | 'in-progress-management'
+  | 'terminal'
 
 type PaginationItem = number | `ellipsis-${number}`
 
@@ -26,7 +35,15 @@ interface OrdersTableProps {
   totalPages: number
   rowsPerPage: number
   sortDirection: OrderSortDirection
+  mode: OrdersTableMode
+  processingOrder?: {
+    orderId: string
+    targetStatus: AdminOrderDecisionStatus
+  } | null
   onSort: () => void
+  onValidate: (order: AdminOrderSummary) => void
+  onComplete: (order: AdminOrderSummary, trigger: HTMLButtonElement) => void
+  onCancel: (order: AdminOrderSummary, trigger: HTMLButtonElement) => void
   onPageChange: (page: number) => void
   onRowsPerPageChange: (rowsPerPage: number) => void
   isLoading?: boolean
@@ -114,7 +131,12 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
   totalPages,
   rowsPerPage,
   sortDirection,
+  mode,
+  processingOrder = null,
   onSort,
+  onValidate,
+  onComplete,
+  onCancel,
   onPageChange,
   onRowsPerPageChange,
   isLoading = false,
@@ -127,6 +149,17 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
     ? 0
     : Math.min(firstVisibleOrder + orders.length - 1, resultCount)
   const paginationItems = getPaginationItems(currentPage, totalPages)
+  const isPendingValidation = mode === 'pending-validation'
+  const isInProgressManagement = mode === 'in-progress-management'
+  const hasDecisionActions = isPendingValidation || isInProgressManagement
+  const showsStatus = mode === 'overview'
+  const tableLabel = isPendingValidation
+    ? 'Commandes à valider'
+    : isInProgressManagement
+      ? 'Commandes en cours'
+      : mode === 'terminal'
+        ? 'Commandes terminées ou annulées'
+        : 'Toutes les commandes'
   const orderLabel = resultCount === 1 ? 'commande' : 'commandes'
   const summary = isLoading
     ? 'Chargement des commandes…'
@@ -159,7 +192,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
     <section
       className="admin-table-card"
       aria-labelledby="all-orders-summary"
-      aria-busy={isLoading}
+      aria-busy={isLoading || processingOrder !== null}
     >
       <p
         ref={summaryRef}
@@ -198,7 +231,10 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
           tabIndex={0}
           aria-label="Tableau des commandes défilable horizontalement"
         >
-          <table className="admin-table admin-table--orders" aria-label="Toutes les commandes">
+          <table
+            className={`admin-table admin-table--orders ${hasDecisionActions ? 'admin-table--action-orders' : ''} ${mode === 'terminal' ? 'admin-table--terminal-orders' : ''}`}
+            aria-label={tableLabel}
+          >
             <thead>
               <tr>
                 <th scope="col">Client</th>
@@ -213,16 +249,23 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                     <SortIcon direction={sortDirection} />
                   </button>
                 </th>
-                <th scope="col">Statut</th>
+                {showsStatus && <th scope="col">Statut</th>}
                 <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
               {orders.map((order) => {
                 const fullName = getFullName(order)
+                const isValidating = processingOrder?.orderId === order.id
+                  && processingOrder.targetStatus === 'in_progress'
+                const isCancelling = processingOrder?.orderId === order.id
+                  && processingOrder.targetStatus === 'inactive'
+                const isCompleting = processingOrder?.orderId === order.id
+                  && processingOrder.targetStatus === 'active'
+                const actionsDisabled = processingOrder !== null
 
                 return (
-                  <tr key={order.id}>
+                  <tr key={order.id} aria-busy={isValidating || isCancelling || isCompleting || undefined}>
                     <td>
                       <span className="admin-order-client">
                         <span className="admin-table__name">{fullName}</span>
@@ -234,20 +277,75 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                         {formatCreatedAt(order.createdAt)}
                       </time>
                     </td>
-                    <td>
-                      <span className={`admin-order-status admin-order-status--${order.status}`}>
-                        <span className="admin-order-status__dot" aria-hidden="true" />
-                        {orderStatusLabels[order.status]}
-                      </span>
-                    </td>
+                    {showsStatus && (
+                      <td>
+                        <span className={`admin-order-status admin-order-status--${order.status}`}>
+                          <span className="admin-order-status__dot" aria-hidden="true" />
+                          {orderStatusLabels[order.status]}
+                        </span>
+                      </td>
+                    )}
                     <td>
                       <div className="admin-table__actions">
+                        {isPendingValidation && (
+                          <button
+                            className="admin-action-button admin-action-button--approve"
+                            type="button"
+                            disabled={actionsDisabled}
+                            aria-label={isValidating
+                              ? `Validation de la commande de ${fullName} en cours`
+                              : `Valider la commande de ${fullName}`}
+                            aria-busy={isValidating || undefined}
+                            onClick={() => onValidate(order)}
+                          >
+                            {isValidating
+                              ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
+                              : <Check aria-hidden="true" />}
+                            <span>{isValidating ? 'Validation…' : 'Valider'}</span>
+                          </button>
+                        )}
+                        {isInProgressManagement && (
+                          <button
+                            className="admin-action-button admin-action-button--approve"
+                            type="button"
+                            disabled={actionsDisabled}
+                            aria-label={isCompleting
+                              ? `Finalisation de la commande de ${fullName} en cours`
+                              : `Terminer la commande de ${fullName}`}
+                            aria-busy={isCompleting || undefined}
+                            onClick={(event) => onComplete(order, event.currentTarget)}
+                          >
+                            {isCompleting
+                              ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
+                              : <Check aria-hidden="true" />}
+                            <span>{isCompleting ? 'Finalisation…' : 'Terminer'}</span>
+                          </button>
+                        )}
+                        {hasDecisionActions && (
+                          <button
+                            className="admin-action-button admin-action-button--reject"
+                            type="button"
+                            disabled={actionsDisabled}
+                            aria-label={isCancelling
+                              ? `Annulation de la commande de ${fullName} en cours`
+                              : `Annuler la commande de ${fullName}`}
+                            aria-busy={isCancelling || undefined}
+                            onClick={(event) => onCancel(order, event.currentTarget)}
+                          >
+                            {isCancelling
+                              ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
+                              : <CircleX aria-hidden="true" />}
+                            <span>{isCancelling ? 'Annulation…' : 'Annuler'}</span>
+                          </button>
+                        )}
                         <button
                           className="admin-action-button admin-action-button--details"
                           type="button"
-                          disabled
+                          disabled={hasDecisionActions ? actionsDisabled : true}
+                          aria-disabled="true"
                           aria-label={`Voir la commande de ${fullName}`}
                           title="Le détail de la commande sera disponible prochainement"
+                          onClick={(event) => event.preventDefault()}
                         >
                           <Eye aria-hidden="true" />
                           <span>Voir la commande</span>

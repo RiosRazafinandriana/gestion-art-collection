@@ -12,7 +12,10 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<
   Record<InstancesStatus, InstancesStatus[]>
 > = {
   [Role.Admin]: {
-    [InstancesStatus.PENDING]: [InstancesStatus.IN_PROGRESS],
+    [InstancesStatus.PENDING]: [
+      InstancesStatus.IN_PROGRESS,
+      InstancesStatus.INACTIVE,
+    ],
     [InstancesStatus.IN_PROGRESS]: [
       InstancesStatus.ACTIVE,
       InstancesStatus.INACTIVE,

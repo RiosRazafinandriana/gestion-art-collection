@@ -28,6 +28,15 @@ export interface GetAdminOrdersOptions {
   signal?: AbortSignal
 }
 
+export type AdminOrderDecisionStatus = Exclude<OrderStatus, 'pending'>
+
+export interface UpdateAdminOrderStatusOptions {
+  accessToken: string
+  orderId: string
+  status: AdminOrderDecisionStatus
+  signal?: AbortSignal
+}
+
 export class InvalidOrdersResponseError extends Error {
   constructor() {
     super('Invalid orders response')
@@ -226,4 +235,32 @@ export async function getAdminOrders(options: GetAdminOrdersOptions): Promise<Or
   }
 
   return page
+}
+
+export function updateAdminOrderStatus({
+  accessToken,
+  orderId,
+  status,
+  signal,
+}: UpdateAdminOrderStatusOptions): Promise<void> {
+  if (!accessToken.trim()) {
+    throw new TypeError('An access token is required')
+  }
+
+  if (!orderId.trim()) {
+    throw new TypeError('An order ID is required')
+  }
+
+  if (status !== 'in_progress' && status !== 'active' && status !== 'inactive') {
+    throw new RangeError('Invalid admin order decision status')
+  }
+
+  return apiRequest<void>(`/instances-product/${encodeURIComponent(orderId)}/status`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: { status },
+    signal,
+  })
 }

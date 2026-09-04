@@ -4,6 +4,7 @@ import type { OrdersTab } from './OrderTabs'
 interface OrdersFiltersProps {
   query: string
   status: OrdersTab
+  isStatusFixed: boolean
   onQueryChange: (query: string) => void
   onStatusChange: (status: OrdersTab) => void
   onReset: () => void
@@ -12,13 +13,14 @@ interface OrdersFiltersProps {
 function OrdersFilters({
   query,
   status,
+  isStatusFixed,
   onQueryChange,
   onStatusChange,
   onReset,
 }: OrdersFiltersProps) {
   return (
     <form
-      className="admin-filters admin-order-filters"
+      className={`admin-filters admin-order-filters ${isStatusFixed ? 'admin-order-filters--fixed-status' : ''}`}
       aria-label="Filtrer les commandes"
       onSubmit={(event) => event.preventDefault()}
     >
@@ -39,23 +41,25 @@ function OrdersFilters({
         </div>
       </div>
 
-      <div className="admin-filter-field">
-        <label className="admin-filter-label" htmlFor="admin-order-status">Statut</label>
-        <div className="admin-select-control">
-          <select
-            id="admin-order-status"
-            value={status}
-            onChange={(event) => onStatusChange(event.target.value as OrdersTab)}
-          >
-            <option value="all">Tous les statuts</option>
-            <option value="pending">À valider</option>
-            <option value="in_progress">En cours</option>
-            <option value="active">Terminée</option>
-            <option value="inactive">Annulée</option>
-          </select>
-          <ChevronDown aria-hidden="true" />
+      {!isStatusFixed && (
+        <div className="admin-filter-field">
+          <label className="admin-filter-label" htmlFor="admin-order-status">Statut</label>
+          <div className="admin-select-control">
+            <select
+              id="admin-order-status"
+              value={status}
+              onChange={(event) => onStatusChange(event.target.value as OrdersTab)}
+            >
+              <option value="all">Tous les statuts</option>
+              <option value="pending">À valider</option>
+              <option value="in_progress">En cours</option>
+              <option value="active">Terminée</option>
+              <option value="inactive">Annulée</option>
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </div>
         </div>
-      </div>
+      )}
 
       <button className="admin-button admin-button--reset" type="button" onClick={onReset}>
         <RotateCcw aria-hidden="true" />

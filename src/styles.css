@@ -705,6 +705,12 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   background: rgba(112, 33, 28, .22);
 }
 
+.admin-decision-feedback--success {
+  border-color: rgba(61, 146, 75, .58);
+  color: #a8dfb0;
+  background: rgba(31, 82, 39, .2);
+}
+
 .admin-decision-dialog {
   --admin-dialog-accent: var(--admin-gold, #d69a2b);
   width: min(520px, calc(100vw - 32px));
@@ -939,6 +945,69 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 .admin-order-filters {
   grid-template-columns: minmax(320px, 1fr) 212px auto;
+}
+
+.admin-order-filters--fixed-status {
+  grid-template-columns: minmax(320px, 1fr) auto;
+}
+
+.admin-order-notice {
+  display: flex;
+  min-height: 80px;
+  align-items: center;
+  gap: 17px;
+  margin-top: 18px;
+  padding: 14px 22px;
+  border: 1px solid var(--admin-line);
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(87, 56, 18, .08), rgba(12, 13, 13, .7));
+}
+
+.admin-order-notice__icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(190, 129, 41, .3);
+  border-radius: 50%;
+  color: var(--admin-gold);
+  background: rgba(142, 91, 24, .13);
+}
+
+.admin-order-notice__icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.4;
+}
+
+.admin-order-notice__copy {
+  min-width: 0;
+}
+
+.admin-order-notice__title {
+  margin: 0;
+  color: #eee5d9;
+  font: 500 17px/1.25 'Cormorant Garamond', serif;
+}
+
+.admin-order-notice__text {
+  margin: 5px 0 0;
+  color: #a69e96;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+.admin-order-notice--in-progress {
+  border-color: rgba(71, 132, 196, .24);
+  background: linear-gradient(90deg, rgba(27, 69, 111, .12), rgba(12, 13, 13, .7));
+}
+
+.admin-order-notice--in-progress .admin-order-notice__icon {
+  border-color: rgba(74, 151, 229, .34);
+  color: var(--admin-blue);
+  background: rgba(34, 91, 149, .16);
 }
 
 .admin-filter-field {
@@ -1184,6 +1253,48 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .admin-table--orders th:last-child,
 .admin-table--orders td:last-child {
   width: 23%;
+}
+
+.admin-table--action-orders {
+  min-width: 1010px;
+}
+
+.admin-table--action-orders th:first-child,
+.admin-table--action-orders td:first-child {
+  width: 27%;
+}
+
+.admin-table--action-orders th:nth-child(2),
+.admin-table--action-orders td:nth-child(2) {
+  width: 23%;
+}
+
+.admin-table--action-orders th:last-child,
+.admin-table--action-orders td:last-child {
+  width: 50%;
+}
+
+.admin-table--action-orders .admin-table__actions {
+  gap: 18px;
+}
+
+.admin-table--terminal-orders {
+  min-width: 760px;
+}
+
+.admin-table--terminal-orders th:first-child,
+.admin-table--terminal-orders td:first-child {
+  width: 45%;
+}
+
+.admin-table--terminal-orders th:nth-child(2),
+.admin-table--terminal-orders td:nth-child(2) {
+  width: 30%;
+}
+
+.admin-table--terminal-orders th:last-child,
+.admin-table--terminal-orders td:last-child {
+  width: 25%;
 }
 
 .admin-table tbody tr:last-child td {
@@ -1585,6 +1696,10 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
     grid-template-columns: minmax(260px, 1fr) 212px;
   }
 
+  .admin-order-filters--fixed-status {
+    grid-template-columns: minmax(260px, 1fr) auto;
+  }
+
   .admin-button--reset {
     grid-column: 1 / -1;
   }
@@ -1599,6 +1714,14 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
   .admin-table--orders {
     min-width: 820px;
+  }
+
+  .admin-table--action-orders {
+    min-width: 1010px;
+  }
+
+  .admin-table--terminal-orders {
+    min-width: 760px;
   }
 }
 
@@ -1687,6 +1810,25 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
     font-size: 11px;
   }
 
+  .admin-order-notice {
+    align-items: flex-start;
+    gap: 13px;
+    padding: 15px;
+  }
+
+  .admin-order-notice__icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .admin-order-notice__title {
+    font-size: 16px;
+  }
+
+  .admin-order-notice__text {
+    font-size: 11px;
+  }
+
   .admin-filters {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -1713,6 +1855,14 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
   .admin-table--orders {
     min-width: 790px;
+  }
+
+  .admin-table--action-orders {
+    min-width: 1010px;
+  }
+
+  .admin-table--terminal-orders {
+    min-width: 740px;
   }
 
   .admin-table-footer {
