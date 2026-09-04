@@ -15,6 +15,8 @@ import {
   ALLOWED_STATUS_TRANSITIONS,
   InstancesStatus,
 } from './domain/instances.domain';
+import type { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
+import type { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
 import type { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
 
 export interface WebhookResult {
@@ -30,6 +32,38 @@ export class ClientsProductsInstancesService {
     private readonly usersRepository: UsersRepository,
     private readonly instancesRepository: ClientsProductsInstancesRepository,
   ) {}
+
+  async findAdminOrders(
+    query: QueryAdminOrdersDto,
+  ): Promise<PaginatedAdminOrdersDto> {
+    const { statuses, search, page, page_size, sort_by, sort_order } = query;
+    const result = await this.instancesRepository.findAdminOrders({
+      statuses,
+      search,
+      page,
+      pageSize: page_size,
+      sortBy: sort_by,
+      sortOrder: sort_order,
+    });
+
+    return {
+      orders: result.data.map((order) => ({
+        id: order.id,
+        client: {
+          id: order.client.id,
+          firstName: order.client.first_name,
+          lastName: order.client.last_name,
+          email: order.client.email,
+        },
+        status: order.status,
+        createdAt: order.created_at,
+      })),
+      total: result.count,
+      page,
+      page_size,
+      statusCounts: result.statusCounts,
+    };
+  }
 
   async processWebhook(payload: SupabaseWebhookDto): Promise<WebhookResult> {
     if (payload.type !== 'INSERT') {

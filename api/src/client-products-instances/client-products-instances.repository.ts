@@ -4,8 +4,14 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { Role } from '../common/auth/role.enum';
+import { UserStatus } from '../common/auth/user-status.enum';
 import { SUPABASE_CLIENT } from '../config/supabase.provider';
 import { InstancesStatus } from './domain/instances.domain';
+import {
+  AdminOrdersSortBy,
+  AdminOrdersSortOrder,
+} from './dto/retrieval/query-admin-orders.dto';
 
 const UNIQUE_VIOLATION_CODE = '23505';
 
@@ -25,6 +31,33 @@ export interface InstanceRecord {
   status: InstancesStatus;
 }
 
+export interface AdminOrderRecord {
+  id: string;
+  status: InstancesStatus;
+  created_at: string;
+  client: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+  };
+}
+
+export interface AdminOrdersResult {
+  data: AdminOrderRecord[];
+  count: number;
+  statusCounts: Record<InstancesStatus, number>;
+}
+
+export interface FindAdminOrdersOptions {
+  statuses?: InstancesStatus[];
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: AdminOrdersSortBy;
+  sortOrder?: AdminOrdersSortOrder;
+}
+
 interface ProductRow {
   id: string;
   name: string;
@@ -32,12 +65,153 @@ interface ProductRow {
   medusa_collection_categories: { name: string };
 }
 
+const ADMIN_ORDER_SELECTION = `
+  id,
+  status,
+  created_at,
+  client:medusa_collection_users!inner(
+    id,
+    first_name,
+    last_name,
+    email,
+    status,
+    role:medusa_collection_roles!inner(name)
+  )
+`;
+
+const ADMIN_ORDER_COUNT_SELECTION = `
+  id,
+  client:medusa_collection_users!inner(
+    id,
+    status,
+    role:medusa_collection_roles!inner(name)
+  )
+`;
+
 @Injectable()
 export class ClientsProductsInstancesRepository {
   constructor(
     @Inject(SUPABASE_CLIENT)
     private readonly supabase: SupabaseClient,
   ) {}
+
+  async findAdminOrders(
+    options: FindAdminOrdersOptions,
+  ): Promise<AdminOrdersResult> {
+    const page = options.page ?? 1;
+    const pageSize = options.pageSize ?? 20;
+    const sortBy = options.sortBy ?? AdminOrdersSortBy.CreatedAt;
+    const ascending =
+      (options.sortOrder ?? AdminOrdersSortOrder.Descending) ===
+      AdminOrdersSortOrder.Ascending;
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    let pageQuery = this.createFilteredAdminOrdersQuery(
+      ADMIN_ORDER_SELECTION,
+      { count: 'exact' },
+      options.search,
+      options.statuses,
+    );
+
+    pageQuery =
+      sortBy === AdminOrdersSortBy.Id
+        ? pageQuery.order('id', { ascending })
+        : pageQuery
+            .order('created_at', { ascending })
+            .order('id', { ascending });
+
+    const [pageResult, statusCounts] = await Promise.all([
+      pageQuery.range(from, to),
+      this.countAdminOrdersByStatus(options.search),
+    ]);
+
+    if (pageResult.error) {
+      if (pageResult.error.code === 'PGRST103') {
+        const count = await this.countFilteredAdminOrders(
+          options.search,
+          options.statuses,
+        );
+
+        return { data: [], count, statusCounts };
+      }
+
+      throw new InternalServerErrorException('Unable to retrieve orders');
+    }
+
+    return {
+      data: (pageResult.data ?? []) as unknown as AdminOrderRecord[],
+      count: pageResult.count ?? 0,
+      statusCounts,
+    };
+  }
+
+  private createFilteredAdminOrdersQuery(
+    selection: string,
+    selectOptions: { count: 'exact'; head?: boolean },
+    search?: string,
+    statuses?: InstancesStatus[],
+  ) {
+    let query = this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select(selection, selectOptions)
+      .eq('client.status', UserStatus.Active)
+      .eq('client.role.name', Role.Client);
+
+    if (search) {
+      const term = `%${search}%`;
+      query = query.or(
+        `first_name.ilike.${term},last_name.ilike.${term},email.ilike.${term}`,
+        { referencedTable: 'client' },
+      );
+    }
+
+    if (statuses?.length) {
+      query = query.in('status', statuses);
+    }
+
+    return query;
+  }
+
+  private async countFilteredAdminOrders(
+    search?: string,
+    statuses?: InstancesStatus[],
+  ): Promise<number> {
+    const { count, error } = await this.createFilteredAdminOrdersQuery(
+      ADMIN_ORDER_COUNT_SELECTION,
+      { count: 'exact', head: true },
+      search,
+      statuses,
+    );
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to count orders');
+    }
+
+    return count ?? 0;
+  }
+
+  private async countAdminOrdersByStatus(
+    search?: string,
+  ): Promise<Record<InstancesStatus, number>> {
+    const statuses = Object.values(InstancesStatus);
+    const counts = await Promise.all(
+      statuses.map((status) => this.countFilteredAdminOrders(search, [status])),
+    );
+
+    return statuses.reduce<Record<InstancesStatus, number>>(
+      (result, status, index) => {
+        result[status] = counts[index];
+        return result;
+      },
+      {
+        [InstancesStatus.PENDING]: 0,
+        [InstancesStatus.IN_PROGRESS]: 0,
+        [InstancesStatus.ACTIVE]: 0,
+        [InstancesStatus.INACTIVE]: 0,
+      },
+    );
+  }
 
   async hasProcessedRecord(sourceRecordId: string): Promise<boolean> {
     const { data, error } = await this.supabase
