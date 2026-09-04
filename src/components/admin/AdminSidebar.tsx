@@ -64,12 +64,12 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       id="admin-sidebar"
       className={`admin-sidebar ${isOpen ? 'admin-sidebar--open' : ''}`}
       data-open={isOpen}
-      aria-label="Navigation d’administration"
+      aria-label="Navigation du représentant"
     >
       <button
         className="admin-sidebar__close"
         type="button"
-        aria-label="Fermer la navigation d’administration"
+        aria-label="Fermer la navigation du représentant"
         onClick={onClose}
       >
         <X aria-hidden="true" />
@@ -78,7 +78,7 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       <div className="admin-sidebar__brand">
         <div className="admin-sidebar__brand-copy">
           <img src="/medusa-logo.png" alt="Médusa" />
-          <small>ADMIN</small>
+          <small>Représentant</small>
         </div>
       </div>
 
@@ -113,8 +113,8 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         >
           <span className="admin-sidebar__profile-avatar" aria-hidden="true">A</span>
           <span className="admin-sidebar__profile-copy">
-            <strong>Admin</strong>
-            <small>Administrateur</small>
+            <strong>Représentant</strong>
+            <small>Représentant</small>
           </span>
           <ChevronDown aria-hidden="true" />
         </button>
