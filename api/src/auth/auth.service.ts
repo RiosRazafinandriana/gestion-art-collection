@@ -1,0 +1,131 @@
+import { randomUUID } from 'node:crypto';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
+import { UserStatus } from '../common/auth/user-status.enum';
+import { UsersRepository } from '../users/users.repository';
+import { AuthSessionsRepository } from './auth-sessions.repository';
+import { AuthTokenService } from './auth-token.service';
+import type { TokenPair } from './auth.types';
+import type { RegisterDto } from './dto/register.dto';
+
+const PASSWORD_HASH_ROUNDS = 12;
+const INVALID_PASSWORD_HASH =
+  '$2b$12$Mypp5M8ouyuK3YYSBmUmxO8VRZs9DGZtxWZ9yP2Id1wvl/ED9.y/S';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    private readonly sessionsRepository: AuthSessionsRepository,
+    private readonly tokenService: AuthTokenService,
+  ) {}
+
+  async register(request: RegisterDto): Promise<void> {
+    const firstName = request.first_name.trim();
+    const passwordHash = await bcrypt.hash(
+      request.password,
+      PASSWORD_HASH_ROUNDS,
+    );
+
+    await this.usersRepository.createClient({
+      lastName: request.last_name.trim(),
+      firstName,
+      email: request.email.trim().toLowerCase(),
+      passwordHash,
+    });
+  }
+
+  async signIn(email: string, password: string): Promise<TokenPair> {
+    const user = await this.usersRepository.findByEmail(
+      email.trim().toLowerCase(),
+    );
+    const passwordMatches = await this.passwordMatches(
+      password,
+      user?.passwordHash ?? INVALID_PASSWORD_HASH,
+    );
+
+    if (
+      !user ||
+      !passwordMatches ||
+      user.status !== UserStatus.Active ||
+      !user.role
+    ) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const sessionId = randomUUID();
+    const expiresAt = this.tokenService.createRefreshExpirationDate();
+    const tokens = await this.tokenService.createTokenPair(
+      user.id,
+      user.role,
+      sessionId,
+      expiresAt,
+    );
+
+    await this.sessionsRepository.createSession({
+      id: sessionId,
+      userId: user.id,
+      currentTokenHash: this.tokenService.hashRefreshToken(
+        tokens.refresh_token,
+      ),
+      expiresAt,
+    });
+
+    return tokens;
+  }
+
+  async refresh(refreshToken: string): Promise<TokenPair> {
+    const payload = await this.tokenService.verifyRefreshToken(refreshToken);
+    const user = await this.usersRepository.findById(payload.sub);
+
+    if (!user || user.status !== UserStatus.Active || !user.role) {
+      await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const expiresAt = new Date(payload.exp * 1000);
+    const tokens = await this.tokenService.createTokenPair(
+      user.id,
+      user.role,
+      payload.sid,
+      expiresAt,
+    );
+    const rotated = await this.sessionsRepository.rotateSession({
+      id: payload.sid,
+      userId: payload.sub,
+      currentTokenHash: this.tokenService.hashRefreshToken(refreshToken),
+      nextTokenHash: this.tokenService.hashRefreshToken(tokens.refresh_token),
+    });
+
+    if (!rotated) {
+      await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    return tokens;
+  }
+
+  async logout(
+    refreshToken: string,
+    authenticatedUserId: string,
+  ): Promise<void> {
+    const payload = await this.tokenService.verifyRefreshToken(refreshToken);
+
+    if (payload.sub !== authenticatedUserId) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
+  }
+
+  private async passwordMatches(
+    password: string,
+    passwordHash: string,
+  ): Promise<boolean> {
+    try {
+      return await bcrypt.compare(password, passwordHash);
+    } catch {
+      return false;
+    }
+  }
+}

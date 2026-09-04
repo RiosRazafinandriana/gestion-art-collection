@@ -1,0 +1,311 @@
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { isRole, Role } from '../common/auth/role.enum';
+import { isUserStatus, UserStatus } from '../common/auth/user-status.enum';
+import { SUPABASE_CLIENT } from '../config/supabase.provider';
+import { RegistrationDecisionStatus } from './registration-decision-status.enum';
+
+const USER_AUTH_SELECTION =
+  'id, password, status, role:medusa_collection_roles(name)';
+
+interface UserAuthRow {
+  id: string;
+  password: string;
+  status: unknown;
+  role: { name: string } | null;
+}
+
+interface UserAuthRecord {
+  id: string;
+  passwordHash: string;
+  status: UserStatus | null;
+  role: Role | null;
+}
+
+interface CreateClientInput {
+  lastName: string;
+  firstName: string;
+  email: string;
+  passwordHash: string;
+}
+
+interface ActiveClientRow {
+  id: string;
+}
+
+interface ClientByStatusRow {
+  id: string;
+  last_name: string;
+  first_name: string;
+  email: string;
+  status: UserStatus;
+  created_at: string;
+  validated_at: string | null;
+}
+
+interface ClientsByStatusResult {
+  data: ClientByStatusRow[];
+  count: number;
+}
+
+@Injectable()
+export class UsersRepository {
+  constructor(
+    @Inject(SUPABASE_CLIENT)
+    private readonly supabase: SupabaseClient,
+  ) {}
+
+  async createClient(input: CreateClientInput): Promise<void> {
+    const { data, error: roleError } = await this.supabase
+      .from('medusa_collection_roles')
+      .select('id')
+      .eq('name', Role.Client)
+      .maybeSingle();
+
+    if (roleError || !data) {
+      throw new InternalServerErrorException('Unable to create account');
+    }
+
+    const { error } = await this.supabase
+      .from('medusa_collection_users')
+      .insert({
+        id_role: data.id,
+        last_name: input.lastName,
+        first_name: input.firstName,
+        email: input.email,
+        password: input.passwordHash,
+      });
+
+    if (error?.code === '23505') {
+      throw new ConflictException('Account already exists');
+    }
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to create account');
+    }
+  }
+
+  async findByEmail(email: string): Promise<UserAuthRecord | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select(USER_AUTH_SELECTION)
+      .eq('email', email)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve user');
+    }
+
+    const user = data as unknown as UserAuthRow | null;
+    return user ? this.toAuthRecord(user) : null;
+  }
+
+  async findActiveClientIdByEmail(email: string): Promise<string | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select('id, medusa_collection_roles!inner(name)')
+      .eq('email', email)
+      .eq('status', UserStatus.Active)
+      .eq('medusa_collection_roles.name', Role.Client)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to retrieve active client',
+      );
+    }
+
+    const client = data as unknown as ActiveClientRow | null;
+    return client?.id ?? null;
+  }
+
+  async findById(id: string): Promise<UserAuthRecord | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select(USER_AUTH_SELECTION)
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve user');
+    }
+
+    const user = data as unknown as UserAuthRow | null;
+    return user ? this.toAuthRecord(user) : null;
+  }
+
+  async findStatusById(id: string): Promise<UserStatus | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select('status')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve user status');
+    }
+
+    return isUserStatus(data?.status) ? data.status : null;
+  }
+
+  private toAuthRecord(user: UserAuthRow): UserAuthRecord {
+    return {
+      id: user.id,
+      passwordHash: user.password,
+      status: isUserStatus(user.status) ? user.status : null,
+      role: isRole(user.role?.name) ? user.role.name : null,
+    };
+  }
+
+  private createFilteredClientsQuery(
+    selection: string,
+    selectOptions: { count: 'exact'; head?: boolean },
+    statuses: UserStatus[],
+    search?: string,
+  ) {
+    let query = this.supabase
+      .from('medusa_collection_users')
+      .select(selection, selectOptions)
+      .in('status', statuses)
+      .eq('medusa_collection_roles.name', Role.Client);
+
+    if (search) {
+      const term = `%${search}%`;
+      query = query.or(
+        `first_name.ilike.${term},last_name.ilike.${term},email.ilike.${term}`,
+      );
+    }
+
+    return query;
+  }
+
+  async findClientsByStatus(
+    statuses: UserStatus[],
+    options?: { search?: string; page?: number; pageSize?: number },
+  ): Promise<ClientsByStatusResult> {
+    const page = options?.page ?? 1;
+    const pageSize = options?.pageSize ?? 20;
+
+    // Calcul des bornes de pagination pour Postgres
+    const from = (page - 1) * pageSize; // calcul de l'offset (indice de départ) pour sauter les lignes des pages antérieures
+    const to = from + pageSize - 1; // calcul de l'index de destination
+
+    const query = this.createFilteredClientsQuery(
+      `
+        id,
+        last_name,
+        first_name,
+        email,
+        status,
+        created_at,
+        validated_at,
+        medusa_collection_roles!inner(
+          name
+        )
+      `,
+      { count: 'exact' },
+      statuses,
+      options?.search,
+    )
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
+
+    // Application de la limite et de l'offset
+    const { data, error, count } = await query.range(from, to);
+
+    if (error) {
+      if (error.code === 'PGRST103') {
+        // Range hors limites : récupérer le count réel séparément
+        const { count: realCount, error: countError } =
+          await this.createFilteredClientsQuery(
+            'id, medusa_collection_roles!inner(name)',
+            { count: 'exact', head: true },
+            statuses,
+            options?.search,
+          );
+
+        if (countError) {
+          throw new InternalServerErrorException(
+            `Unable to retrieve users by statuses ${statuses.join(', ')}`,
+          );
+        }
+
+        return { data: [], count: realCount ?? 0 };
+      }
+
+      throw new InternalServerErrorException(
+        `Unable to retrieve users by statuses ${statuses.join(', ')}`,
+      );
+    }
+
+    return {
+      data: (data ?? []) as unknown as ClientByStatusRow[],
+      count: count ?? 0,
+    };
+  }
+
+  async processRegistrationDecision(
+    userId: string,
+    status: RegistrationDecisionStatus,
+  ): Promise<void> {
+    const { data: clientRole, error: roleError } = await this.supabase
+      .from('medusa_collection_roles')
+      .select('id')
+      .eq('name', Role.Client)
+      .maybeSingle();
+
+    if (roleError || !clientRole) {
+      throw new InternalServerErrorException(
+        'Unable to process registration decision',
+      );
+    }
+
+    const now = new Date().toISOString();
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .update({
+        status,
+        updated_at: now,
+        validated_at: status === RegistrationDecisionStatus.Active ? now : null,
+      })
+      .eq('id', userId)
+      .eq('id_role', clientRole.id)
+      .eq('status', UserStatus.Pending)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to process registration decision',
+      );
+    }
+
+    if (data) {
+      return;
+    }
+
+    const { data: existingUser, error: lookupError } = await this.supabase
+      .from('medusa_collection_users')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (lookupError) {
+      throw new InternalServerErrorException(
+        'Unable to process registration decision',
+      );
+    }
+
+    if (!existingUser) {
+      throw new NotFoundException('Registration not found');
+    }
+
+    throw new ConflictException('Registration cannot be processed');
+  }
+}
