@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import RequireRole from './auth/RequireRole'
 import { AccountPendingScreen } from './components/auth/AccountPendingScreen'
 import AdminPage from './pages/AdminPage'
+import AdminOrdersPage from './pages/AdminOrdersPage'
 import ClientPage from './pages/ClientPage'
 import LoginPage from './pages/LoginPage'
 import PortalChooserPage from './pages/PortalChooserPage'
@@ -27,6 +28,14 @@ function App() {
         element={
           <RequireRole role="admin">
             <AdminPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/admin/orders"
+        element={
+          <RequireRole role="admin">
+            <AdminOrdersPage />
           </RequireRole>
         }
       />

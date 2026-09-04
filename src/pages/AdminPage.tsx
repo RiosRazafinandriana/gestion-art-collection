@@ -284,7 +284,11 @@ function AdminPage() {
   return (
     <AdminLayout>
       <div className="admin-page" aria-labelledby="admin-clients-title">
-        <AdminPageHeader />
+        <AdminPageHeader
+          title="Clients"
+          subtitle="Gérez les comptes clients et traitez les demandes d’inscription."
+          titleId="admin-clients-title"
+        />
         <ClientTabs
           activeTab={activeTab}
           pendingCount={requestsState.total}
