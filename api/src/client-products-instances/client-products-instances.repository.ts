@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_CLIENT } from '../config/supabase.provider';
+import { InstancesStatus } from './domain/instances.domain';
 
 const UNIQUE_VIOLATION_CODE = '23505';
 
@@ -19,6 +20,10 @@ export interface ProductRecord extends ProductCriteria {
 }
 
 export type CreateInstancesResult = 'created' | 'already_processed';
+
+export interface InstanceRecord {
+  status: InstancesStatus;
+}
 
 interface ProductRow {
   id: string;
@@ -58,7 +63,9 @@ export class ClientsProductsInstancesRepository {
 
     const names = [...new Set(criteria.map((item) => item.name))];
     const prices = [...new Set(criteria.map((item) => item.price))];
-    const categoryNames = [...new Set(criteria.map((item) => item.categoryName))];
+    const categoryNames = [
+      ...new Set(criteria.map((item) => item.categoryName)),
+    ];
 
     const { data, error } = await this.supabase
       .from('medusa_collection_products')
@@ -108,5 +115,61 @@ export class ClientsProductsInstancesRepository {
     }
 
     return 'created';
+  }
+
+  async findById(
+    id: string,
+    clientId?: string,
+  ): Promise<InstanceRecord | null> {
+    let query = this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select('status')
+      .eq('id', id);
+
+    if (clientId) {
+      query = query.eq('client_id', clientId);
+    }
+
+    const { data, error } = await query.maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve instance');
+    }
+
+    if (!data) {
+      return null;
+    }
+
+    return { status: data.status as InstancesStatus };
+  }
+
+  async updateStatus(
+    id: string,
+    currentStatus: InstancesStatus,
+    targetStatus: InstancesStatus,
+    clientId?: string,
+  ): Promise<boolean> {
+    let query = this.supabase
+      .from('medusa_collection_client_product_instance')
+      .update({
+        status: targetStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .eq('status', currentStatus);
+
+    if (clientId) {
+      query = query.eq('client_id', clientId);
+    }
+
+    const { data, error } = await query.select('id').maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to update instance status',
+      );
+    }
+
+    return data !== null;
   }
 }
