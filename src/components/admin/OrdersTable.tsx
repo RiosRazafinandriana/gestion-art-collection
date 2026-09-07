@@ -238,6 +238,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
             <thead>
               <tr>
                 <th scope="col">Client</th>
+                <th scope="col">Produit</th>
                 <th scope="col" aria-sort={sortDirection}>
                   <button
                     className="admin-table__sort admin-table__sort--active"
@@ -270,6 +271,11 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                       <span className="admin-order-client">
                         <span className="admin-table__name">{fullName}</span>
                         <span className="admin-table__email">{order.client.email}</span>
+                      </span>
+                    </td>
+                    <td>
+                      <span className="admin-table__product" title={order.product.name}>
+                        {order.product.name}
                       </span>
                     </td>
                     <td>

@@ -1,6 +1,7 @@
 import type {
   AdminOrderSummary,
   OrderClientSummary,
+  OrderProductSummary,
   OrderStatus,
   OrderStatusCounts,
 } from '../types/order'
@@ -86,12 +87,26 @@ function validateOrderClient(value: unknown): OrderClientSummary {
   return { id, firstName, lastName, email }
 }
 
+function validateOrderProduct(value: unknown): OrderProductSummary {
+  if (!isRecord(value)) {
+    throw new InvalidOrdersResponseError()
+  }
+
+  const { id, name } = value
+
+  if (!isNonEmptyString(id) || !isNonEmptyString(name)) {
+    throw new InvalidOrdersResponseError()
+  }
+
+  return { id, name }
+}
+
 function validateOrder(value: unknown): AdminOrderSummary {
   if (!isRecord(value)) {
     throw new InvalidOrdersResponseError()
   }
 
-  const { id, client, status, createdAt } = value
+  const { id, client, product, status, createdAt } = value
 
   if (!isNonEmptyString(id) || !isOrderStatus(status) || !isTimestamp(createdAt)) {
     throw new InvalidOrdersResponseError()
@@ -100,6 +115,7 @@ function validateOrder(value: unknown): AdminOrderSummary {
   return {
     id,
     client: validateOrderClient(client),
+    product: validateOrderProduct(product),
     status,
     createdAt,
   }

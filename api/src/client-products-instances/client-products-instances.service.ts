@@ -55,6 +55,10 @@ export class ClientsProductsInstancesService {
           lastName: order.client.last_name,
           email: order.client.email,
         },
+        product: {
+          id: order.product.id,
+          name: order.product.name,
+        },
         status: order.status,
         createdAt: order.created_at,
       })),

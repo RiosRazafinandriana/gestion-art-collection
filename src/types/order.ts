@@ -7,9 +7,15 @@ export interface OrderClientSummary {
   email: string
 }
 
+export interface OrderProductSummary {
+  id: string
+  name: string
+}
+
 export interface AdminOrderSummary {
   id: string
   client: OrderClientSummary
+  product: OrderProductSummary
   status: OrderStatus
   createdAt: string
 }

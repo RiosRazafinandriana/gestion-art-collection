@@ -1232,12 +1232,12 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 }
 
 .admin-table--orders {
-  min-width: 820px;
+  min-width: 920px;
 }
 
 .admin-table--orders th:first-child,
 .admin-table--orders td:first-child {
-  width: 36%;
+  width: 30%;
 }
 
 .admin-table--orders th:nth-child(2),
@@ -1247,26 +1247,31 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 .admin-table--orders th:nth-child(3),
 .admin-table--orders td:nth-child(3) {
-  width: 16%;
+  width: 25%;
 }
 
 .admin-table--orders th:last-child,
 .admin-table--orders td:last-child {
-  width: 23%;
+  width: 20%;
 }
 
 .admin-table--action-orders {
-  min-width: 1010px;
+  min-width: 1150px;
 }
 
 .admin-table--action-orders th:first-child,
 .admin-table--action-orders td:first-child {
-  width: 27%;
+  width: 18%;
 }
 
 .admin-table--action-orders th:nth-child(2),
 .admin-table--action-orders td:nth-child(2) {
-  width: 23%;
+  width: 16%;
+}
+
+.admin-table--action-orders th:nth-child(3),
+.admin-table--action-orders td:nth-child(3) {
+  width: 16%;
 }
 
 .admin-table--action-orders th:last-child,
@@ -1280,22 +1285,27 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 }
 
 .admin-table--status-orders {
-  min-width: 760px;
+  min-width: 880px;
 }
 
 .admin-table--status-orders th:first-child,
 .admin-table--status-orders td:first-child {
-  width: 45%;
+  width: 30%;
 }
 
 .admin-table--status-orders th:nth-child(2),
 .admin-table--status-orders td:nth-child(2) {
-  width: 30%;
+  width: 25%;
+}
+
+.admin-table--status-orders th:nth-child(3),
+.admin-table--status-orders td:nth-child(3) {
+  width: 25%;
 }
 
 .admin-table--status-orders th:last-child,
 .admin-table--status-orders td:last-child {
-  width: 25%;
+  width: 20%;
 }
 
 .admin-table tbody tr:last-child td {
@@ -1359,6 +1369,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 .admin-table__name,
 .admin-table__email,
+.admin-table__product,
 .admin-table__date {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1366,6 +1377,12 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 }
 
 .admin-table__name {
+  color: #e6dfd5;
+  font-size: 12px;
+}
+
+.admin-table__product {
+  display: block;
   color: #e6dfd5;
   font-size: 12px;
 }
@@ -1714,15 +1731,15 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   }
 
   .admin-table--orders {
-    min-width: 820px;
+    min-width: 920px;
   }
 
   .admin-table--action-orders {
-    min-width: 1010px;
+    min-width: 1150px;
   }
 
   .admin-table--status-orders {
-    min-width: 760px;
+    min-width: 880px;
   }
 }
 
@@ -1855,15 +1872,15 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   }
 
   .admin-table--orders {
-    min-width: 790px;
+    min-width: 900px;
   }
 
   .admin-table--action-orders {
-    min-width: 1010px;
+    min-width: 1150px;
   }
 
   .admin-table--status-orders {
-    min-width: 740px;
+    min-width: 860px;
   }
 
   .admin-table-footer {

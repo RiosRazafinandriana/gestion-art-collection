@@ -7,9 +7,15 @@ export class AdminOrderClientDto {
   email!: string;
 }
 
+export class AdminOrderProductDto {
+  id!: string;
+  name!: string;
+}
+
 export class AdminOrderDto {
   id!: string;
   client!: AdminOrderClientDto;
+  product!: AdminOrderProductDto;
   status!: InstancesStatus;
   createdAt!: string;
 }

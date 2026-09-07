@@ -41,6 +41,10 @@ export interface AdminOrderRecord {
     last_name: string;
     email: string;
   };
+  product: {
+    id: string;
+    name: string;
+  };
 }
 
 export interface AdminOrdersResult {
@@ -76,6 +80,10 @@ const ADMIN_ORDER_SELECTION = `
     email,
     status,
     role:medusa_collection_roles!inner(name)
+  ),
+  product:medusa_collection_products!inner(
+    id,
+    name
   )
 `;
 
