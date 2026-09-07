@@ -1,4 +1,6 @@
-export type RegistrationRequestStatus = 'pending'
+import type { ClientStatus } from './client'
+
+export type RegistrationRequestStatus = Extract<ClientStatus, 'pending'>
 
 export interface RegistrationRequest {
   id: string

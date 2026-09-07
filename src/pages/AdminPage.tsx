@@ -6,12 +6,15 @@ import {
   type RegistrationDecisionStatus,
 } from '../api/users.api'
 import { useAuth } from '../auth/AuthContext'
+import AllClientsPanel from '../components/admin/AllClientsPanel'
 import AdminDecisionDialog from '../components/admin/AdminDecisionDialog'
 import AdminLayout from '../components/admin/AdminLayout'
 import AdminPageHeader from '../components/admin/AdminPageHeader'
-import ClientTabs from '../components/admin/ClientTabs'
+import ClientTabs, { type ClientsTab } from '../components/admin/ClientTabs'
 import PendingRequestsNotice from '../components/admin/PendingRequestsNotice'
 import RegistrationRequestsTable, {
+  type RegistrationRequestSort,
+  type RegistrationRequestSortKey,
   type RegistrationRequestsTableHandle,
 } from '../components/admin/RegistrationRequestsTable'
 import type { RegistrationRequest } from '../types/registration-request'
@@ -31,7 +34,7 @@ interface DecisionInProgress {
 
 type DecisionDialogState =
   | {
-      kind: 'confirm-rejection'
+      kind: 'confirm-rejection' | 'confirm-approval'
       request: RegistrationRequest
     }
   | {
@@ -44,6 +47,11 @@ type DecisionDialogState =
 const initialRequestsState: RequestsState = {
   status: 'loading',
   requests: [],
+}
+
+const defaultRequestsSort: RegistrationRequestSort = {
+  key: 'requestedAt',
+  direction: 'descending',
 }
 
 function isAbortError(error: unknown): boolean {
@@ -79,9 +87,11 @@ function getRequestFullName(request: RegistrationRequest): string {
 
 function AdminPage() {
   const { accessToken } = useAuth()
+  const [activeTab, setActiveTab] = useState<ClientsTab>('all-clients')
   const [requestsState, setRequestsState] = useState<RequestsState>(initialRequestsState)
   const [currentPage, setCurrentPage] = useState(1)
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [requestsSort, setRequestsSort] = useState<RegistrationRequestSort>(defaultRequestsSort)
   const [reloadVersion, setReloadVersion] = useState(0)
   const [decisionInProgress, setDecisionInProgress] = useState<DecisionInProgress | null>(null)
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState>(null)
@@ -89,7 +99,7 @@ function AdminPage() {
   const requestIdRef = useRef(0)
   const decisionInFlightRef = useRef(false)
   const decisionErrorRef = useRef<HTMLParagraphElement>(null)
-  const rejectionTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const decisionTriggerRef = useRef<HTMLButtonElement | null>(null)
   const requestsTableRef = useRef<RegistrationRequestsTableHandle>(null)
 
   useEffect(() => {
@@ -113,6 +123,8 @@ function AdminPage() {
       accessToken,
       page: currentPage,
       pageSize: rowsPerPage,
+      sortBy: requestsSort.key === 'name' ? 'name' : 'created_at',
+      sortOrder: requestsSort.direction === 'ascending' ? 'asc' : 'desc',
       signal: controller.signal,
     })
       .then((response) => {
@@ -158,7 +170,7 @@ function AdminPage() {
       active = false
       controller.abort()
     }
-  }, [accessToken, currentPage, reloadVersion, rowsPerPage])
+  }, [accessToken, currentPage, reloadVersion, requestsSort, rowsPerPage])
 
   useEffect(() => {
     if (!decisionError) {
@@ -176,6 +188,20 @@ function AdminPage() {
     setCurrentPage(1)
   }
 
+  const changeRequestsSort = (key: RegistrationRequestSortKey) => {
+    if (decisionInFlightRef.current) {
+      return
+    }
+
+    setRequestsSort((currentSort) => ({
+      key,
+      direction: currentSort.key === key
+        ? currentSort.direction === 'ascending' ? 'descending' : 'ascending'
+        : key === 'name' ? 'ascending' : 'descending',
+    }))
+    setCurrentPage(1)
+  }
+
   const retryLoading = () => {
     setReloadVersion((currentVersion) => currentVersion + 1)
   }
@@ -189,7 +215,7 @@ function AdminPage() {
     }
 
     if (!accessToken) {
-      rejectionTriggerRef.current = null
+      decisionTriggerRef.current = null
       setDecisionDialog(null)
       setDecisionError('Votre session n’est plus disponible. Reconnectez-vous puis réessayez.')
       return
@@ -212,7 +238,7 @@ function AdminPage() {
       const nextLastPage = Math.max(1, Math.ceil(nextTotal / rowsPerPage))
       const nextPage = Math.min(currentPage, nextLastPage)
 
-      rejectionTriggerRef.current = null
+      decisionTriggerRef.current = null
       setDecisionDialog({ kind: 'success', fullName, status })
       setRequestsState({
         status: 'loading',
@@ -226,7 +252,7 @@ function AdminPage() {
         setCurrentPage(nextPage)
       }
     } catch (error: unknown) {
-      rejectionTriggerRef.current = null
+      decisionTriggerRef.current = null
       setDecisionDialog(null)
       setDecisionError(getDecisionErrorMessage(error))
     } finally {
@@ -235,8 +261,14 @@ function AdminPage() {
     }
   }
 
-  const approveRequest = (request: RegistrationRequest) => {
-    void processDecision(request, 'active')
+  const approveRequest = (request: RegistrationRequest, trigger: HTMLButtonElement) => {
+    if (decisionInFlightRef.current) {
+      return
+    }
+
+    decisionTriggerRef.current = trigger
+    setDecisionError(null)
+    setDecisionDialog({ kind: 'confirm-approval', request })
   }
 
   const rejectRequest = (request: RegistrationRequest, trigger: HTMLButtonElement) => {
@@ -244,18 +276,18 @@ function AdminPage() {
       return
     }
 
-    rejectionTriggerRef.current = trigger
+    decisionTriggerRef.current = trigger
     setDecisionError(null)
     setDecisionDialog({ kind: 'confirm-rejection', request })
   }
 
-  const cancelRejection = () => {
+  const cancelDecision = () => {
     if (decisionInFlightRef.current) {
       return
     }
 
-    const trigger = rejectionTriggerRef.current
-    rejectionTriggerRef.current = null
+    const trigger = decisionTriggerRef.current
+    decisionTriggerRef.current = null
     setDecisionDialog(null)
     window.requestAnimationFrame(() => {
       if (trigger?.isConnected) {
@@ -266,12 +298,15 @@ function AdminPage() {
     })
   }
 
-  const confirmRejection = () => {
-    if (decisionDialog?.kind !== 'confirm-rejection') {
+  const confirmDecision = () => {
+    if (!decisionDialog || decisionDialog.kind === 'success') {
       return
     }
 
-    void processDecision(decisionDialog.request, 'rejected')
+    void processDecision(
+      decisionDialog.request,
+      decisionDialog.kind === 'confirm-approval' ? 'active' : 'rejected',
+    )
   }
 
   const closeSuccessDialog = () => {
@@ -282,13 +317,31 @@ function AdminPage() {
   return (
     <AdminLayout>
       <div className="admin-page" aria-labelledby="admin-clients-title">
-        <AdminPageHeader />
-        <ClientTabs pendingCount={requestsState.total} />
+        <AdminPageHeader
+          title="Clients"
+          subtitle="Gérez les comptes clients et traitez les demandes d’inscription."
+          titleId="admin-clients-title"
+        />
+        <ClientTabs
+          activeTab={activeTab}
+          pendingCount={requestsState.total}
+          onTabChange={setActiveTab}
+        />
+
+        <section
+          id="all-clients-panel"
+          role="tabpanel"
+          aria-labelledby="all-clients-tab"
+          hidden={activeTab !== 'all-clients'}
+        >
+          <AllClientsPanel accessToken={accessToken} />
+        </section>
 
         <section
           id="registration-requests-panel"
           role="tabpanel"
           aria-labelledby="registration-requests-tab"
+          hidden={activeTab !== 'registration-requests'}
         >
           {requestsState.total !== undefined && (
             <PendingRequestsNotice pendingCount={requestsState.total} />
@@ -311,6 +364,8 @@ function AdminPage() {
             currentPage={currentPage}
             totalPages={totalPages}
             rowsPerPage={rowsPerPage}
+            sort={requestsSort}
+            onSort={changeRequestsSort}
             onPageChange={setCurrentPage}
             onRowsPerPageChange={changeRowsPerPage}
             isLoading={requestsState.status === 'loading'}
@@ -323,14 +378,14 @@ function AdminPage() {
         </section>
       </div>
 
-      {decisionDialog?.kind === 'confirm-rejection' && (
+      {decisionDialog && decisionDialog.kind !== 'success' && (
         <AdminDecisionDialog
-          kind="confirm-rejection"
+          kind={decisionDialog.kind}
           fullName={getRequestFullName(decisionDialog.request)}
           isProcessing={decisionInProgress?.requestId === decisionDialog.request.id
-            && decisionInProgress.status === 'rejected'}
-          onCancel={cancelRejection}
-          onConfirm={confirmRejection}
+            && decisionInProgress.status === (decisionDialog.kind === 'confirm-approval' ? 'active' : 'rejected')}
+          onCancel={cancelDecision}
+          onConfirm={confirmDecision}
         />
       )}
 

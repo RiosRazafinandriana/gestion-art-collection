@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type { RegistrationDecisionStatus } from '../../api/users.api'
 import type { RegistrationRequest } from '../../types/registration-request'
+import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
 export type RegistrationRequestSortKey = 'name' | 'requestedAt'
 export type SortDirection = 'ascending' | 'descending'
@@ -42,7 +43,7 @@ interface RegistrationRequestsTableProps {
   isLoading?: boolean
   hasError?: boolean
   onRetry?: () => void
-  onApprove: (request: RegistrationRequest) => void
+  onApprove: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   onReject: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   processingRequest?: {
     requestId: string
@@ -246,16 +247,25 @@ const RegistrationRequestsTable = forwardRef<
                   aria-sort={sortingEnabled ? (sort.key === 'requestedAt' ? sort.direction : 'none') : undefined}
                 >
                   {sortingEnabled ? (
-                    <button
-                      className={`admin-table__sort ${sort.key === 'requestedAt' ? 'admin-table__sort--active' : ''}`}
-                      type="button"
-                      disabled={processingRequest !== null}
-                      onClick={() => onSort('requestedAt')}
-                      aria-label={`Trier par date de demande${sort.key === 'requestedAt' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
+                    <AdminSortTooltip
+                      label={getNextDateSortLabel(
+                        sort.key === 'requestedAt' ? sort.direction : undefined,
+                      )}
                     >
-                      <span>Date de demande</span>
-                      <SortIcon active={sort.key === 'requestedAt'} direction={sort.direction} />
-                    </button>
+                      {(tooltipId) => (
+                        <button
+                          className={`admin-table__sort ${sort.key === 'requestedAt' ? 'admin-table__sort--active' : ''}`}
+                          type="button"
+                          disabled={processingRequest !== null}
+                          onClick={() => onSort('requestedAt')}
+                          aria-label={`Trier par date de demande${sort.key === 'requestedAt' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
+                          aria-describedby={tooltipId}
+                        >
+                          <span>Date de demande</span>
+                          <SortIcon active={sort.key === 'requestedAt'} direction={sort.direction} />
+                        </button>
+                      )}
+                    </AdminSortTooltip>
                   ) : (
                     <span>Date de demande</span>
                   )}
@@ -296,7 +306,7 @@ const RegistrationRequestsTable = forwardRef<
                             ? `Validation de la demande de ${fullName} en cours`
                             : `Valider la demande de ${fullName}`}
                           aria-busy={isApproving || undefined}
-                          onClick={() => onApprove(request)}
+                          onClick={(event) => onApprove(request, event.currentTarget)}
                         >
                           {isApproving
                             ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />

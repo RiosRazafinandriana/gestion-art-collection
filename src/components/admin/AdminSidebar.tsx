@@ -7,6 +7,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
 
 interface AdminSidebarProps {
   isOpen: boolean
@@ -16,7 +17,7 @@ interface AdminSidebarProps {
 interface NavigationItem {
   label: string
   icon: LucideIcon
-  active?: boolean
+  to?: string
 }
 
 const overviewItems: NavigationItem[] = [
@@ -24,20 +25,32 @@ const overviewItems: NavigationItem[] = [
 ]
 
 const managementItems: NavigationItem[] = [
-  { label: 'Clients', icon: UsersRound, active: true },
-  { label: 'Commandes', icon: ShoppingBag },
+  { label: 'Clients', icon: UsersRound, to: '/admin/dashboard' },
+  { label: 'Commandes', icon: ShoppingBag, to: '/admin/orders' },
 ]
 
-function NavigationButton({ item }: { item: NavigationItem }) {
+function NavigationItemLink({ item, onNavigate }: { item: NavigationItem; onNavigate: () => void }) {
   const Icon = item.icon
+
+  if (item.to) {
+    return (
+      <NavLink
+        className={({ isActive }) => `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`}
+        to={item.to}
+        onClick={onNavigate}
+      >
+        <Icon aria-hidden="true" />
+        <span>{item.label}</span>
+      </NavLink>
+    )
+  }
 
   return (
     <button
-      className={`admin-sidebar__link ${item.active ? 'admin-sidebar__link--active' : ''}`}
+      className="admin-sidebar__link"
       type="button"
-      aria-current={item.active ? 'page' : undefined}
-      aria-disabled={item.active ? undefined : true}
-      title={item.active ? undefined : 'Cette navigation sera disponible prochainement'}
+      aria-disabled="true"
+      title="Cette navigation sera disponible prochainement"
     >
       <Icon aria-hidden="true" />
       <span>{item.label}</span>
@@ -51,12 +64,12 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       id="admin-sidebar"
       className={`admin-sidebar ${isOpen ? 'admin-sidebar--open' : ''}`}
       data-open={isOpen}
-      aria-label="Navigation d’administration"
+      aria-label="Navigation du représentant"
     >
       <button
         className="admin-sidebar__close"
         type="button"
-        aria-label="Fermer la navigation d’administration"
+        aria-label="Fermer la navigation du représentant"
         onClick={onClose}
       >
         <X aria-hidden="true" />
@@ -65,15 +78,19 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       <div className="admin-sidebar__brand">
         <div className="admin-sidebar__brand-copy">
           <img src="/medusa-logo.png" alt="Médusa" />
-          <small>ADMIN</small>
+          <small>Représentant</small>
         </div>
       </div>
 
       <nav className="admin-sidebar__nav" aria-label="Navigation principale">
-        {overviewItems.map((item) => <NavigationButton key={item.label} item={item} />)}
+        {overviewItems.map((item) => (
+          <NavigationItemLink key={item.label} item={item} onNavigate={onClose} />
+        ))}
 
         <p className="admin-sidebar__section-label">Gestion</p>
-        {managementItems.map((item) => <NavigationButton key={item.label} item={item} />)}
+        {managementItems.map((item) => (
+          <NavigationItemLink key={item.label} item={item} onNavigate={onClose} />
+        ))}
       </nav>
 
       <div className="admin-sidebar__footer">
@@ -96,8 +113,8 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         >
           <span className="admin-sidebar__profile-avatar" aria-hidden="true">A</span>
           <span className="admin-sidebar__profile-copy">
-            <strong>Admin</strong>
-            <small>Administrateur</small>
+            <strong>Représentant</strong>
+            <small>Représentant</small>
           </span>
           <ChevronDown aria-hidden="true" />
         </button>

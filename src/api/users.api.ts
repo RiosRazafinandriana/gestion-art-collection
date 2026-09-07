@@ -1,18 +1,13 @@
 import type {
   RegistrationRequest,
-  RegistrationRequestStatus,
 } from '../types/registration-request'
+import type { ClientStatus, ClientSummary } from '../types/client'
 import { apiRequest } from './http'
 
-export interface ClientByStatus {
-  id: string
-  firstName: string
-  lastName: string
-  email: string
-  status: RegistrationRequestStatus
-  createdAt: string
-  validatedAt: string | null
-}
+export type ClientByStatus = ClientSummary
+
+export type ClientsSortBy = 'name' | 'created_at'
+export type ClientsSortOrder = 'asc' | 'desc'
 
 export interface ClientsByStatusPage {
   clients: ClientByStatus[]
@@ -23,9 +18,12 @@ export interface ClientsByStatusPage {
 
 export interface GetClientsByStatusOptions {
   accessToken: string
-  status: RegistrationRequestStatus
+  statuses: readonly ClientStatus[]
   page: number
   pageSize: number
+  search?: string
+  sortBy?: ClientsSortBy
+  sortOrder?: ClientsSortOrder
   signal?: AbortSignal
 }
 
@@ -40,7 +38,7 @@ export interface ProcessRegistrationDecisionOptions {
 
 export type GetPendingRegistrationRequestsOptions = Omit<
   GetClientsByStatusOptions,
-  'status'
+  'statuses' | 'search'
 >
 
 export interface RegistrationRequestsPage {
@@ -73,6 +71,13 @@ function isIntegerAtLeast(value: unknown, minimum: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimum
 }
 
+function isClientStatus(value: unknown): value is ClientStatus {
+  return value === 'pending'
+    || value === 'active'
+    || value === 'rejected'
+    || value === 'suspended'
+}
+
 function validateClient(value: unknown): ClientByStatus {
   if (!isRecord(value)) {
     throw new InvalidClientsResponseError()
@@ -85,7 +90,7 @@ function validateClient(value: unknown): ClientByStatus {
     !isNonEmptyString(firstName) ||
     !isNonEmptyString(lastName) ||
     !isNonEmptyString(email) ||
-    status !== 'pending' ||
+    !isClientStatus(status) ||
     !isTimestamp(createdAt) ||
     (validatedAt !== null && !isTimestamp(validatedAt))
   ) {
@@ -131,16 +136,18 @@ function validateClientsPage(value: unknown): ClientsByStatusPage {
 
 function assertRequestOptions({
   accessToken,
-  status,
+  statuses,
   page,
   pageSize,
+  sortBy,
+  sortOrder,
 }: GetClientsByStatusOptions): void {
   if (!accessToken.trim()) {
     throw new TypeError('An access token is required')
   }
 
-  if (status !== 'pending') {
-    throw new RangeError('Only pending clients can be requested')
+  if (statuses.length === 0 || statuses.some((status) => !isClientStatus(status))) {
+    throw new RangeError('At least one valid client status is required')
   }
 
   if (!isIntegerAtLeast(page, 1)) {
@@ -150,9 +157,21 @@ function assertRequestOptions({
   if (!isIntegerAtLeast(pageSize, 1) || pageSize > 100) {
     throw new RangeError('Page size must be an integer between 1 and 100')
   }
+
+  if (sortBy !== undefined && sortBy !== 'name' && sortBy !== 'created_at') {
+    throw new RangeError('Invalid clients sort field')
+  }
+
+  if (sortOrder !== undefined && sortOrder !== 'asc' && sortOrder !== 'desc') {
+    throw new RangeError('Invalid clients sort order')
+  }
 }
 
 export function mapClientToRegistrationRequest(client: ClientByStatus): RegistrationRequest {
+  if (client.status !== 'pending') {
+    throw new InvalidClientsResponseError()
+  }
+
   return {
     id: client.id,
     firstName: client.firstName,
@@ -169,10 +188,24 @@ export async function getClientsByStatus(
   assertRequestOptions(options)
 
   const query = new URLSearchParams({
-    statuses: options.status,
+    statuses: options.statuses.join(','),
     page: String(options.page),
     page_size: String(options.pageSize),
   })
+
+  const search = options.search?.trim()
+
+  if (search) {
+    query.set('search', search)
+  }
+
+  if (options.sortBy) {
+    query.set('sort_by', options.sortBy)
+  }
+
+  if (options.sortOrder) {
+    query.set('sort_order', options.sortOrder)
+  }
 
   const response = await apiRequest<unknown>(`/users/clients?${query.toString()}`, {
     method: 'GET',
@@ -196,7 +229,7 @@ export async function getPendingRegistrationRequests(
 ): Promise<RegistrationRequestsPage> {
   const response = await getClientsByStatus({
     ...options,
-    status: 'pending',
+    statuses: ['pending'],
   })
 
   return {

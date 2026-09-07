@@ -29,7 +29,7 @@ function AdminLayout({ children }: AdminLayoutProps) {
       <button
         className="admin-sidebar-toggle"
         type="button"
-        aria-label="Ouvrir la navigation d’administration"
+        aria-label="Ouvrir la navigation du représentant"
         aria-controls="admin-sidebar"
         aria-expanded={isSidebarOpen}
         onClick={() => setIsSidebarOpen(true)}
@@ -43,7 +43,7 @@ function AdminLayout({ children }: AdminLayoutProps) {
         className="admin-sidebar-backdrop"
         type="button"
         data-open={isSidebarOpen}
-        aria-label="Fermer la navigation d’administration"
+        aria-label="Fermer la navigation du représentant"
         aria-hidden={!isSidebarOpen}
         tabIndex={isSidebarOpen ? 0 : -1}
         onClick={() => setIsSidebarOpen(false)}

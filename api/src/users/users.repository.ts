@@ -9,6 +9,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isRole, Role } from '../common/auth/role.enum';
 import { isUserStatus, UserStatus } from '../common/auth/user-status.enum';
 import { SUPABASE_CLIENT } from '../config/supabase.provider';
+import {
+  ClientsSortBy,
+  ClientsSortOrder,
+} from './dto/retrieval/query-clients-by-status.dto';
 import { RegistrationDecisionStatus } from './registration-decision-status.enum';
 
 const USER_AUTH_SELECTION =
@@ -187,16 +191,24 @@ export class UsersRepository {
 
   async findClientsByStatus(
     statuses: UserStatus[],
-    options?: { search?: string; page?: number; pageSize?: number },
+    options?: {
+      search?: string;
+      page?: number;
+      pageSize?: number;
+      sortBy?: ClientsSortBy;
+      sortOrder?: ClientsSortOrder;
+    },
   ): Promise<ClientsByStatusResult> {
     const page = options?.page ?? 1;
     const pageSize = options?.pageSize ?? 20;
+    const sortBy = options?.sortBy ?? ClientsSortBy.CreatedAt;
+    const ascending = (options?.sortOrder ?? ClientsSortOrder.Descending) === ClientsSortOrder.Ascending;
 
     // Calcul des bornes de pagination pour Postgres
     const from = (page - 1) * pageSize; // calcul de l'offset (indice de départ) pour sauter les lignes des pages antérieures
     const to = from + pageSize - 1; // calcul de l'index de destination
 
-    const query = this.createFilteredClientsQuery(
+    let query = this.createFilteredClientsQuery(
       `
         id,
         last_name,
@@ -212,9 +224,15 @@ export class UsersRepository {
       { count: 'exact' },
       statuses,
       options?.search,
-    )
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false });
+    );
+
+    query =
+      sortBy === ClientsSortBy.Name
+        ? query
+            .order('last_name', { ascending })
+            .order('first_name', { ascending })
+            .order('id', { ascending })
+        : query.order('created_at', { ascending }).order('id', { ascending });
 
     // Application de la limite et de l'offset
     const { data, error, count } = await query.range(from, to);
