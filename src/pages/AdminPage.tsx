@@ -32,7 +32,7 @@ interface DecisionInProgress {
 
 type DecisionDialogState =
   | {
-      kind: 'confirm-rejection'
+      kind: 'confirm-rejection' | 'confirm-approval'
       request: RegistrationRequest
     }
   | {
@@ -91,7 +91,7 @@ function AdminPage() {
   const requestIdRef = useRef(0)
   const decisionInFlightRef = useRef(false)
   const decisionErrorRef = useRef<HTMLParagraphElement>(null)
-  const rejectionTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const decisionTriggerRef = useRef<HTMLButtonElement | null>(null)
   const requestsTableRef = useRef<RegistrationRequestsTableHandle>(null)
 
   useEffect(() => {
@@ -191,7 +191,7 @@ function AdminPage() {
     }
 
     if (!accessToken) {
-      rejectionTriggerRef.current = null
+      decisionTriggerRef.current = null
       setDecisionDialog(null)
       setDecisionError('Votre session n’est plus disponible. Reconnectez-vous puis réessayez.')
       return
@@ -214,7 +214,7 @@ function AdminPage() {
       const nextLastPage = Math.max(1, Math.ceil(nextTotal / rowsPerPage))
       const nextPage = Math.min(currentPage, nextLastPage)
 
-      rejectionTriggerRef.current = null
+      decisionTriggerRef.current = null
       setDecisionDialog({ kind: 'success', fullName, status })
       setRequestsState({
         status: 'loading',
@@ -228,7 +228,7 @@ function AdminPage() {
         setCurrentPage(nextPage)
       }
     } catch (error: unknown) {
-      rejectionTriggerRef.current = null
+      decisionTriggerRef.current = null
       setDecisionDialog(null)
       setDecisionError(getDecisionErrorMessage(error))
     } finally {
@@ -237,8 +237,14 @@ function AdminPage() {
     }
   }
 
-  const approveRequest = (request: RegistrationRequest) => {
-    void processDecision(request, 'active')
+  const approveRequest = (request: RegistrationRequest, trigger: HTMLButtonElement) => {
+    if (decisionInFlightRef.current) {
+      return
+    }
+
+    decisionTriggerRef.current = trigger
+    setDecisionError(null)
+    setDecisionDialog({ kind: 'confirm-approval', request })
   }
 
   const rejectRequest = (request: RegistrationRequest, trigger: HTMLButtonElement) => {
@@ -246,18 +252,18 @@ function AdminPage() {
       return
     }
 
-    rejectionTriggerRef.current = trigger
+    decisionTriggerRef.current = trigger
     setDecisionError(null)
     setDecisionDialog({ kind: 'confirm-rejection', request })
   }
 
-  const cancelRejection = () => {
+  const cancelDecision = () => {
     if (decisionInFlightRef.current) {
       return
     }
 
-    const trigger = rejectionTriggerRef.current
-    rejectionTriggerRef.current = null
+    const trigger = decisionTriggerRef.current
+    decisionTriggerRef.current = null
     setDecisionDialog(null)
     window.requestAnimationFrame(() => {
       if (trigger?.isConnected) {
@@ -268,12 +274,15 @@ function AdminPage() {
     })
   }
 
-  const confirmRejection = () => {
-    if (decisionDialog?.kind !== 'confirm-rejection') {
+  const confirmDecision = () => {
+    if (!decisionDialog || decisionDialog.kind === 'success') {
       return
     }
 
-    void processDecision(decisionDialog.request, 'rejected')
+    void processDecision(
+      decisionDialog.request,
+      decisionDialog.kind === 'confirm-approval' ? 'active' : 'rejected',
+    )
   }
 
   const closeSuccessDialog = () => {
@@ -343,14 +352,14 @@ function AdminPage() {
         </section>
       </div>
 
-      {decisionDialog?.kind === 'confirm-rejection' && (
+      {decisionDialog && decisionDialog.kind !== 'success' && (
         <AdminDecisionDialog
-          kind="confirm-rejection"
+          kind={decisionDialog.kind}
           fullName={getRequestFullName(decisionDialog.request)}
           isProcessing={decisionInProgress?.requestId === decisionDialog.request.id
-            && decisionInProgress.status === 'rejected'}
-          onCancel={cancelRejection}
-          onConfirm={confirmRejection}
+            && decisionInProgress.status === (decisionDialog.kind === 'confirm-approval' ? 'active' : 'rejected')}
+          onCancel={cancelDecision}
+          onConfirm={confirmDecision}
         />
       )}
 

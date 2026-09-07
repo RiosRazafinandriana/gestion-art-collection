@@ -4,11 +4,9 @@ import { Check, LoaderCircle, TriangleAlert, X } from 'lucide-react'
 import type { AdminOrderDecisionStatus } from '../../api/orders.api'
 import type { AdminOrderSummary } from '../../types/order'
 
-type ConfirmedOrderStatus = Extract<AdminOrderDecisionStatus, 'active' | 'inactive'>
-
 interface OrderTransitionDialogProps {
   order: AdminOrderSummary
-  targetStatus: ConfirmedOrderStatus
+  targetStatus: AdminOrderDecisionStatus
   isProcessing: boolean
   onCancel: () => void
   onConfirm: () => void
@@ -36,6 +34,8 @@ function OrderTransitionDialog({
   const descriptionId = useId()
   const fullName = `${order.client.firstName} ${order.client.lastName}`
   const isCompletion = targetStatus === 'active'
+  const isValidation = targetStatus === 'in_progress'
+  const isPositive = targetStatus !== 'inactive'
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -109,12 +109,13 @@ function OrderTransitionDialog({
     }
   }
 
-  const actionName = isCompletion ? 'finalisation' : 'annulation'
+  const actionName = isValidation ? 'la validation' : isCompletion ? 'la finalisation' : 'l’annulation'
+  const progressLabel = isValidation ? 'Validation' : isCompletion ? 'Finalisation' : 'Annulation'
 
   return (
     <dialog
       ref={dialogRef}
-      className={`admin-decision-dialog admin-decision-dialog--${isCompletion ? 'success' : 'danger'}`}
+      className={`admin-decision-dialog admin-decision-dialog--${isPositive ? 'success' : 'danger'}`}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -136,22 +137,24 @@ function OrderTransitionDialog({
         </button>
 
         <span className="admin-decision-dialog__icon" aria-hidden="true">
-          {isCompletion ? <Check /> : <TriangleAlert />}
+          {isPositive ? <Check /> : <TriangleAlert />}
         </span>
         <p className="admin-decision-dialog__eyebrow">Confirmation requise</p>
         <h2 id={titleId} className="admin-decision-dialog__title">
-          {isCompletion ? 'Terminer cette commande ?' : 'Annuler cette commande ?'}
+          {isValidation ? 'Valider cette commande ?' : isCompletion ? 'Terminer cette commande ?' : 'Annuler cette commande ?'}
         </h2>
         <p id={descriptionId} className="admin-decision-dialog__description">
-          Vous êtes sur le point de {isCompletion ? 'terminer' : 'annuler'} la commande de{' '}
+          Vous êtes sur le point de {isValidation ? 'valider' : isCompletion ? 'terminer' : 'annuler'} la commande de{' '}
           <strong>{fullName}</strong>, passée le{' '}
           <strong>{orderDateFormatter.format(new Date(order.createdAt))}</strong>.
-          {isCompletion
+          {isValidation
+            ? ' Elle passera au statut « En cours ».'
+            : isCompletion
             ? ' Elle sera définitivement marquée comme terminée.'
             : ' Cette action terminera définitivement son traitement.'}
         </p>
         <p className="admin-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-          {isProcessing ? `${isCompletion ? 'Finalisation' : 'Annulation'} de la commande en cours.` : ''}
+          {isProcessing ? `${progressLabel} de la commande en cours.` : ''}
         </p>
 
         <div className="admin-decision-dialog__actions" aria-busy={isProcessing}>
@@ -165,7 +168,7 @@ function OrderTransitionDialog({
             Retour
           </button>
           <button
-            className={`admin-decision-dialog__button admin-decision-dialog__button--${isCompletion ? 'primary' : 'danger'}`}
+            className={`admin-decision-dialog__button admin-decision-dialog__button--${isPositive ? 'primary' : 'danger'}`}
             type="button"
             aria-disabled={isProcessing}
             onClick={() => {
@@ -177,7 +180,7 @@ function OrderTransitionDialog({
             {isProcessing && (
               <LoaderCircle className="admin-decision-dialog__spinner" aria-hidden="true" />
             )}
-            <span>{isProcessing ? `${isCompletion ? 'Finalisation' : 'Annulation'} en cours…` : `Confirmer ${actionName}`}</span>
+            <span>{isProcessing ? `${progressLabel} en cours…` : `Confirmer ${actionName}`}</span>
           </button>
         </div>
       </div>

@@ -437,14 +437,16 @@ Les badges de statut utilisent une surface noire translucide `rgba(5, 6, 6, 0.48
 
 ### 14.9 Modales de décision et de résultat
 
-Les références sont `AdminDecisionDialog` pour le refus d’inscription et le résultat d’une décision, et `OrderTransitionDialog` pour terminer ou annuler une commande. Leur traitement commun comprend :
+Les références sont `AdminDecisionDialog` pour la confirmation de validation ou de refus d’inscription et le résultat d’une décision, et `OrderTransitionDialog` pour valider, terminer ou annuler une commande. Leur traitement commun comprend :
 
 - une largeur de `min(520px, calc(100vw - 32px))`, un rayon de `8 px` et un défilement interne si la hauteur disponible est insuffisante ;
 - une surface noire neutre, une bordure teintée selon la décision et une ombre noire profonde ;
 - un voile `rgba(2, 3, 3, 0.78)` avec un flou de `4 px` ;
 - une icône dans un cercle de `58 px`, un surtitre discret, un titre centré et une description nommant le client ou la commande concernés ;
-- une action secondaire sombre et une action principale en Manrope : dégradé rouge pour confirmer un refus ou une annulation, vert pour confirmer une finalisation ou fermer un résultat réussi ;
+- une action secondaire sombre et une action principale en Manrope : dégradé rouge pour confirmer un refus ou une annulation, vert pour confirmer une validation, une finalisation ou fermer un résultat réussi ;
 - à `700 px` et moins, une largeur maximale de `520 px` laissant au moins `24 px` au total autour de la modale et des boutons empilés, pleine largeur.
+
+Toute action « Valider » dans les tableaux d’inscriptions et de commandes ouvre une confirmation avant l’appel API. Le texte identifie le client et précise la conséquence : activation du compte pour une inscription, passage au statut « En cours » pour une commande. La commande est également identifiée par sa date et son heure. Les boutons sont « Retour » et « Confirmer la validation » ; pendant la requête, ce dernier affiche « Validation en cours… ».
 
 Les confirmations utilisent un dialogue modal avec une sémantique `alertdialog`, un titre et une description accessibles. Le focus initial va à l’action permettant de revenir sans confirmer ; un message de réussite place le focus sur « Fermer ». La fermeture par Échap, croix ou clic sur le voile est admise au repos. Pendant le traitement, la fermeture et les doubles validations sont bloquées ; l’action principale conserve un libellé de progression, un état `aria-disabled` et un indicateur de chargement. Le focus reste dans la modale, puis revient au déclencheur ou à un repère pertinent du tableau si la ligne a disparu.
 

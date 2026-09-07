@@ -42,7 +42,7 @@ interface RegistrationRequestsTableProps {
   isLoading?: boolean
   hasError?: boolean
   onRetry?: () => void
-  onApprove: (request: RegistrationRequest) => void
+  onApprove: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   onReject: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   processingRequest?: {
     requestId: string
@@ -296,7 +296,7 @@ const RegistrationRequestsTable = forwardRef<
                             ? `Validation de la demande de ${fullName} en cours`
                             : `Valider la demande de ${fullName}`}
                           aria-busy={isApproving || undefined}
-                          onClick={() => onApprove(request)}
+                          onClick={(event) => onApprove(request, event.currentTarget)}
                         >
                           {isApproving
                             ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />

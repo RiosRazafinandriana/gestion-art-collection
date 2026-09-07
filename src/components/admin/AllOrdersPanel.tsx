@@ -36,7 +36,7 @@ interface OrderActionInProgress {
 
 interface OrderTransitionConfirmation {
   order: AdminOrderSummary
-  targetStatus: Extract<AdminOrderDecisionStatus, 'active' | 'inactive'>
+  targetStatus: AdminOrderDecisionStatus
 }
 
 const initialOrdersState: OrdersState = {
@@ -324,13 +324,9 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
     }
   }
 
-  const validateOrder = (order: AdminOrderSummary) => {
-    void processOrderDecision(order, 'in_progress')
-  }
-
   const requestOrderTransition = (
     order: AdminOrderSummary,
-    targetStatus: Extract<AdminOrderDecisionStatus, 'active' | 'inactive'>,
+    targetStatus: AdminOrderDecisionStatus,
     trigger: HTMLButtonElement,
   ) => {
     if (actionInFlightRef.current) {
@@ -453,7 +449,7 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
           mode={tableMode}
           processingOrder={actionInProgress}
           onSort={changeSort}
-          onValidate={validateOrder}
+          onValidate={(order, trigger) => requestOrderTransition(order, 'in_progress', trigger)}
           onComplete={(order, trigger) => requestOrderTransition(order, 'active', trigger)}
           onCancel={(order, trigger) => requestOrderTransition(order, 'inactive', trigger)}
           onPageChange={changePage}

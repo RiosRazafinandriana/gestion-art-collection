@@ -41,7 +41,7 @@ interface OrdersTableProps {
     targetStatus: AdminOrderDecisionStatus
   } | null
   onSort: () => void
-  onValidate: (order: AdminOrderSummary) => void
+  onValidate: (order: AdminOrderSummary, trigger: HTMLButtonElement) => void
   onComplete: (order: AdminOrderSummary, trigger: HTMLButtonElement) => void
   onCancel: (order: AdminOrderSummary, trigger: HTMLButtonElement) => void
   onPageChange: (page: number) => void
@@ -297,7 +297,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                                 ? `Validation de la commande de ${fullName} en cours`
                                 : `Valider la commande de ${fullName}`}
                               aria-busy={isValidating || undefined}
-                              onClick={() => onValidate(order)}
+                              onClick={(event) => onValidate(order, event.currentTarget)}
                             >
                               {isValidating
                                 ? <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
