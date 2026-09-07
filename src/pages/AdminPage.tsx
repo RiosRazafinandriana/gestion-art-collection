@@ -13,6 +13,8 @@ import AdminPageHeader from '../components/admin/AdminPageHeader'
 import ClientTabs, { type ClientsTab } from '../components/admin/ClientTabs'
 import PendingRequestsNotice from '../components/admin/PendingRequestsNotice'
 import RegistrationRequestsTable, {
+  type RegistrationRequestSort,
+  type RegistrationRequestSortKey,
   type RegistrationRequestsTableHandle,
 } from '../components/admin/RegistrationRequestsTable'
 import type { RegistrationRequest } from '../types/registration-request'
@@ -45,6 +47,11 @@ type DecisionDialogState =
 const initialRequestsState: RequestsState = {
   status: 'loading',
   requests: [],
+}
+
+const defaultRequestsSort: RegistrationRequestSort = {
+  key: 'requestedAt',
+  direction: 'descending',
 }
 
 function isAbortError(error: unknown): boolean {
@@ -84,6 +91,7 @@ function AdminPage() {
   const [requestsState, setRequestsState] = useState<RequestsState>(initialRequestsState)
   const [currentPage, setCurrentPage] = useState(1)
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [requestsSort, setRequestsSort] = useState<RegistrationRequestSort>(defaultRequestsSort)
   const [reloadVersion, setReloadVersion] = useState(0)
   const [decisionInProgress, setDecisionInProgress] = useState<DecisionInProgress | null>(null)
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState>(null)
@@ -115,6 +123,8 @@ function AdminPage() {
       accessToken,
       page: currentPage,
       pageSize: rowsPerPage,
+      sortBy: requestsSort.key === 'name' ? 'name' : 'created_at',
+      sortOrder: requestsSort.direction === 'ascending' ? 'asc' : 'desc',
       signal: controller.signal,
     })
       .then((response) => {
@@ -160,7 +170,7 @@ function AdminPage() {
       active = false
       controller.abort()
     }
-  }, [accessToken, currentPage, reloadVersion, rowsPerPage])
+  }, [accessToken, currentPage, reloadVersion, requestsSort, rowsPerPage])
 
   useEffect(() => {
     if (!decisionError) {
@@ -175,6 +185,20 @@ function AdminPage() {
 
   const changeRowsPerPage = (nextRowsPerPage: number) => {
     setRowsPerPage(nextRowsPerPage)
+    setCurrentPage(1)
+  }
+
+  const changeRequestsSort = (key: RegistrationRequestSortKey) => {
+    if (decisionInFlightRef.current) {
+      return
+    }
+
+    setRequestsSort((currentSort) => ({
+      key,
+      direction: currentSort.key === key
+        ? currentSort.direction === 'ascending' ? 'descending' : 'ascending'
+        : key === 'name' ? 'ascending' : 'descending',
+    }))
     setCurrentPage(1)
   }
 
@@ -340,6 +364,8 @@ function AdminPage() {
             currentPage={currentPage}
             totalPages={totalPages}
             rowsPerPage={rowsPerPage}
+            sort={requestsSort}
+            onSort={changeRequestsSort}
             onPageChange={setCurrentPage}
             onRowsPerPageChange={changeRowsPerPage}
             isLoading={requestsState.status === 'loading'}

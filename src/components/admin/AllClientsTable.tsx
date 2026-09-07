@@ -11,6 +11,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import type { ClientSummary } from '../../types/client'
+import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
 export type ClientSortKey = 'name' | 'createdAt'
 export type ClientSortDirection = 'ascending' | 'descending'
@@ -223,15 +224,24 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
                   </th>
                   <th scope="col">Email</th>
                   <th scope="col" aria-sort={sort.key === 'createdAt' ? sort.direction : 'none'}>
-                    <button
-                      className={`admin-table__sort ${sort.key === 'createdAt' ? 'admin-table__sort--active' : ''}`}
-                      type="button"
-                      onClick={() => onSort('createdAt')}
-                      aria-label={`Trier par date d’inscription${sort.key === 'createdAt' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
+                    <AdminSortTooltip
+                      label={getNextDateSortLabel(
+                        sort.key === 'createdAt' ? sort.direction : undefined,
+                      )}
                     >
-                      <span>Date d’inscription</span>
-                      <SortIcon active={sort.key === 'createdAt'} direction={sort.direction} />
-                    </button>
+                      {(tooltipId) => (
+                        <button
+                          className={`admin-table__sort ${sort.key === 'createdAt' ? 'admin-table__sort--active' : ''}`}
+                          type="button"
+                          onClick={() => onSort('createdAt')}
+                          aria-label={`Trier par date d’inscription${sort.key === 'createdAt' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
+                          aria-describedby={tooltipId}
+                        >
+                          <span>Date d’inscription</span>
+                          <SortIcon active={sort.key === 'createdAt'} direction={sort.direction} />
+                        </button>
+                      )}
+                    </AdminSortTooltip>
                   </th>
                   <th scope="col">Statut</th>
                   <th scope="col">Actions</th>

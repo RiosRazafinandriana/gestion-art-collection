@@ -38,7 +38,7 @@ export interface ProcessRegistrationDecisionOptions {
 
 export type GetPendingRegistrationRequestsOptions = Omit<
   GetClientsByStatusOptions,
-  'statuses' | 'search' | 'sortBy' | 'sortOrder'
+  'statuses' | 'search'
 >
 
 export interface RegistrationRequestsPage {

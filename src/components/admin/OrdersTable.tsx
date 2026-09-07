@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { AdminOrderDecisionStatus } from '../../api/orders.api'
 import type { AdminOrderSummary, OrderStatus } from '../../types/order'
+import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
 export type OrderSortDirection = 'ascending' | 'descending'
 
@@ -240,15 +241,20 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                 <th scope="col">Client</th>
                 <th scope="col">Produit</th>
                 <th scope="col" aria-sort={sortDirection}>
-                  <button
-                    className="admin-table__sort admin-table__sort--active"
-                    type="button"
-                    onClick={onSort}
-                    aria-label={`Trier par date de commande, ordre ${sortDirection === 'ascending' ? 'croissant' : 'décroissant'}`}
-                  >
-                    <span>Date de commande</span>
-                    <SortIcon direction={sortDirection} />
-                  </button>
+                  <AdminSortTooltip label={getNextDateSortLabel(sortDirection)}>
+                    {(tooltipId) => (
+                      <button
+                        className="admin-table__sort admin-table__sort--active"
+                        type="button"
+                        onClick={onSort}
+                        aria-label={`Trier par date de commande, ordre ${sortDirection === 'ascending' ? 'croissant' : 'décroissant'}`}
+                        aria-describedby={tooltipId}
+                      >
+                        <span>Date de commande</span>
+                        <SortIcon direction={sortDirection} />
+                      </button>
+                    )}
+                  </AdminSortTooltip>
                 </th>
                 {showsStatus && <th scope="col">Statut</th>}
                 {hasDecisionActions && <th scope="col">Actions</th>}
