@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { RegistrationDecisionStatus } from '../../api/users.api'
 import type { RegistrationRequest } from '../../types/registration-request'
+import AdminSelect, { ADMIN_PAGE_SIZE_OPTIONS } from './AdminSelect'
 import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
 export type SortDirection = 'ascending' | 'descending'
@@ -38,6 +39,7 @@ interface RegistrationRequestsTableProps {
   onRetry?: () => void
   onApprove: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   onReject: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
+  onViewDetails: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   processingRequest?: {
     requestId: string
     status: RegistrationDecisionStatus
@@ -132,6 +134,7 @@ const RegistrationRequestsTable = forwardRef<
   onRetry,
   onApprove,
   onReject,
+  onViewDetails,
   processingRequest = null,
 }: RegistrationRequestsTableProps, forwardedRef) {
   const summaryRef = useRef<HTMLParagraphElement>(null)
@@ -298,9 +301,9 @@ const RegistrationRequestsTable = forwardRef<
                         <button
                           className="admin-action-button admin-action-button--details"
                           type="button"
-                          disabled
+                          disabled={actionsDisabled}
                           aria-label={`Voir les détails de la demande de ${fullName}`}
-                          title="Cette action sera disponible prochainement"
+                          onClick={(event) => onViewDetails(request, event.currentTarget)}
                         >
                           <Eye aria-hidden="true" />
                           <span>Voir les détails</span>
@@ -370,20 +373,18 @@ const RegistrationRequestsTable = forwardRef<
           </nav>
 
           <div className="admin-page-size">
-            <label htmlFor="admin-page-size">Lignes par page</label>
-            <div className="admin-select-control">
-              <select
-                id="admin-page-size"
-                value={rowsPerPage}
-                disabled={processingRequest !== null}
-                onChange={(event) => changeRowsPerPage(Number(event.target.value))}
-              >
-                <option value="5">5</option>
-                <option value="10">10</option>
-                <option value="20">20</option>
-              </select>
-              <ChevronDown aria-hidden="true" />
-            </div>
+            <label id="admin-requests-page-size-label" htmlFor="admin-requests-page-size">
+              Lignes par page
+            </label>
+            <AdminSelect
+              id="admin-requests-page-size"
+              labelId="admin-requests-page-size-label"
+              value={String(rowsPerPage)}
+              options={ADMIN_PAGE_SIZE_OPTIONS}
+              placement="top"
+              disabled={processingRequest !== null}
+              onChange={(value) => changeRowsPerPage(Number(value))}
+            />
           </div>
         </footer>
       )}

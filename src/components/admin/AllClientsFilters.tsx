@@ -1,5 +1,6 @@
-import { ChevronDown, RotateCcw, Search } from 'lucide-react'
+import { RotateCcw, Search } from 'lucide-react'
 import type { ManagedClientStatus } from '../../types/client'
+import AdminSelect from './AdminSelect'
 
 export type ClientStatusFilter = 'all' | ManagedClientStatus
 
@@ -10,6 +11,12 @@ interface AllClientsFiltersProps {
   onStatusChange: (status: ClientStatusFilter) => void
   onReset: () => void
 }
+
+const clientStatusOptions = [
+  { value: 'all', label: 'Tous les statuts' },
+  { value: 'active', label: 'Actif', tone: 'green' },
+  { value: 'suspended', label: 'Suspendu', tone: 'red' },
+] as const
 
 function AllClientsFilters({
   query,
@@ -42,19 +49,16 @@ function AllClientsFilters({
       </div>
 
       <div className="admin-filter-field">
-        <label className="admin-filter-label" htmlFor="admin-client-status">Statut</label>
-        <div className="admin-select-control">
-          <select
-            id="admin-client-status"
-            value={status}
-            onChange={(event) => onStatusChange(event.target.value as ClientStatusFilter)}
-          >
-            <option value="all">Tous les statuts</option>
-            <option value="active">Actif</option>
-            <option value="suspended">Suspendu</option>
-          </select>
-          <ChevronDown aria-hidden="true" />
-        </div>
+        <label id="admin-client-status-label" className="admin-filter-label" htmlFor="admin-client-status">
+          Statut
+        </label>
+        <AdminSelect
+          id="admin-client-status"
+          labelId="admin-client-status-label"
+          value={status}
+          options={clientStatusOptions}
+          onChange={onStatusChange}
+        />
       </div>
 
       <button className="admin-button admin-button--reset" type="button" onClick={onReset}>

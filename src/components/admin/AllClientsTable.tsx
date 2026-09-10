@@ -11,6 +11,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import type { ClientSummary } from '../../types/client'
+import AdminSelect, { ADMIN_PAGE_SIZE_OPTIONS } from './AdminSelect'
 import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
 export type ClientSortDirection = 'ascending' | 'descending'
@@ -29,6 +30,7 @@ interface AllClientsTableProps {
   rowsPerPage: number
   sortDirection: ClientSortDirection
   onSort: () => void
+  onViewProfile: (client: ClientSummary, trigger: HTMLButtonElement) => void
   onPageChange: (page: number) => void
   onRowsPerPageChange: (rowsPerPage: number) => void
   isLoading?: boolean
@@ -119,6 +121,7 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
     rowsPerPage,
     sortDirection,
     onSort,
+    onViewProfile,
     onPageChange,
     onRowsPerPageChange,
     isLoading = false,
@@ -262,9 +265,8 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
                           <button
                             className="admin-action-button admin-action-button--details"
                             type="button"
-                            disabled
                             aria-label={`Voir le profil de ${fullName}`}
-                            title="Le profil client sera disponible prochainement"
+                            onClick={(event) => onViewProfile(client, event.currentTarget)}
                           >
                             <Eye aria-hidden="true" />
                             <span>Voir le profil</span>
@@ -331,19 +333,17 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
             </nav>
 
             <div className="admin-page-size">
-              <label htmlFor="admin-clients-page-size">Lignes par page</label>
-              <div className="admin-select-control">
-                <select
-                  id="admin-clients-page-size"
-                  value={rowsPerPage}
-                  onChange={(event) => changeRowsPerPage(Number(event.target.value))}
-                >
-                  <option value="5">5</option>
-                  <option value="10">10</option>
-                  <option value="20">20</option>
-                </select>
-                <ChevronDown aria-hidden="true" />
-              </div>
+              <label id="admin-clients-page-size-label" htmlFor="admin-clients-page-size">
+                Lignes par page
+              </label>
+              <AdminSelect
+                id="admin-clients-page-size"
+                labelId="admin-clients-page-size-label"
+                value={String(rowsPerPage)}
+                options={ADMIN_PAGE_SIZE_OPTIONS}
+                placement="top"
+                onChange={(value) => changeRowsPerPage(Number(value))}
+              />
             </div>
           </footer>
         )}

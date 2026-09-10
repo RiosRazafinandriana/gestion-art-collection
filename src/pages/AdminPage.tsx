@@ -16,6 +16,7 @@ import RegistrationRequestsTable, {
   type RegistrationRequestsTableHandle,
   type SortDirection,
 } from '../components/admin/RegistrationRequestsTable'
+import RegistrationRequestDetailsDialog from '../components/admin/RegistrationRequestDetailsDialog'
 import type { RegistrationRequest } from '../types/registration-request'
 
 type RequestsLoadStatus = 'loading' | 'ready' | 'error'
@@ -93,11 +94,13 @@ function AdminPage() {
   const [reloadVersion, setReloadVersion] = useState(0)
   const [decisionInProgress, setDecisionInProgress] = useState<DecisionInProgress | null>(null)
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState>(null)
+  const [requestToView, setRequestToView] = useState<RegistrationRequest | null>(null)
   const [decisionError, setDecisionError] = useState<string | null>(null)
   const requestIdRef = useRef(0)
   const decisionInFlightRef = useRef(false)
   const decisionErrorRef = useRef<HTMLParagraphElement>(null)
   const decisionTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const detailsTriggerRef = useRef<HTMLButtonElement | null>(null)
   const requestsTableRef = useRef<RegistrationRequestsTableHandle>(null)
 
   useEffect(() => {
@@ -309,6 +312,31 @@ function AdminPage() {
     window.requestAnimationFrame(() => requestsTableRef.current?.focusSummary())
   }
 
+  const viewRequestDetails = (
+    request: RegistrationRequest,
+    trigger: HTMLButtonElement,
+  ) => {
+    if (decisionInFlightRef.current) {
+      return
+    }
+
+    detailsTriggerRef.current = trigger
+    setRequestToView(request)
+  }
+
+  const closeRequestDetails = () => {
+    const trigger = detailsTriggerRef.current
+    detailsTriggerRef.current = null
+    setRequestToView(null)
+    window.requestAnimationFrame(() => {
+      if (trigger?.isConnected) {
+        trigger.focus()
+      } else {
+        requestsTableRef.current?.focusSummary()
+      }
+    })
+  }
+
   return (
     <AdminLayout>
       <div className="admin-page" aria-labelledby="admin-clients-title">
@@ -368,6 +396,7 @@ function AdminPage() {
             onRetry={retryLoading}
             onApprove={approveRequest}
             onReject={rejectRequest}
+            onViewDetails={viewRequestDetails}
             processingRequest={decisionInProgress}
           />
         </section>
@@ -390,6 +419,13 @@ function AdminPage() {
           fullName={decisionDialog.fullName}
           status={decisionDialog.status}
           onClose={closeSuccessDialog}
+        />
+      )}
+
+      {requestToView && (
+        <RegistrationRequestDetailsDialog
+          request={requestToView}
+          onClose={closeRequestDetails}
         />
       )}
     </AdminLayout>
