@@ -7,6 +7,7 @@ import {
 } from '../../api/orders.api'
 import type { AdminOrderSummary, OrderStatus, OrderStatusCounts } from '../../types/order'
 import InProgressOrdersNotice from './InProgressOrdersNotice'
+import OrderDetailsDialog from './OrderDetailsDialog'
 import OrderTransitionDialog from './OrderTransitionDialog'
 import OrdersFilters from './OrdersFilters'
 import OrderTabs, { type OrdersTab } from './OrderTabs'
@@ -98,12 +99,14 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
   const [reloadVersion, setReloadVersion] = useState(0)
   const [actionInProgress, setActionInProgress] = useState<OrderActionInProgress | null>(null)
   const [transitionToConfirm, setTransitionToConfirm] = useState<OrderTransitionConfirmation | null>(null)
+  const [orderToView, setOrderToView] = useState<AdminOrderSummary | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
   const requestIdRef = useRef(0)
   const actionInFlightRef = useRef(false)
   const actionErrorRef = useRef<HTMLParagraphElement>(null)
   const transitionTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const detailsTriggerRef = useRef<HTMLButtonElement | null>(null)
   const ordersTableRef = useRef<OrdersTableHandle>(null)
   const focusTableAfterReloadRef = useRef(false)
 
@@ -217,6 +220,9 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
     setActionSuccess(null)
     setStatusFilter(status)
     setCurrentPage(1)
+    window.requestAnimationFrame(() => {
+      document.getElementById(`orders-${status.replace('_', '-')}-tab`)?.focus()
+    })
   }
 
   const changeSort = () => {
@@ -365,6 +371,28 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
     }
   }
 
+  const viewOrder = (order: AdminOrderSummary, trigger: HTMLButtonElement) => {
+    if (actionInFlightRef.current) {
+      return
+    }
+
+    detailsTriggerRef.current = trigger
+    setOrderToView(order)
+  }
+
+  const closeOrderDetails = () => {
+    const trigger = detailsTriggerRef.current
+    detailsTriggerRef.current = null
+    setOrderToView(null)
+    window.requestAnimationFrame(() => {
+      if (trigger?.isConnected) {
+        trigger.focus()
+      } else {
+        ordersTableRef.current?.focusSummary()
+      }
+    })
+  }
+
   const isPendingValidation = statusFilter === 'pending'
   const isInProgressManagement = statusFilter === 'in_progress'
   const isStatusFixed = statusFilter !== 'all'
@@ -452,6 +480,7 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
           onValidate={(order, trigger) => requestOrderTransition(order, 'in_progress', trigger)}
           onComplete={(order, trigger) => requestOrderTransition(order, 'active', trigger)}
           onCancel={(order, trigger) => requestOrderTransition(order, 'inactive', trigger)}
+          onViewOrder={viewOrder}
           onPageChange={changePage}
           onRowsPerPageChange={changeRowsPerPage}
           isLoading={ordersState.status === 'loading'}
@@ -468,6 +497,9 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
           onCancel={closeOrderTransition}
           onConfirm={confirmOrderTransition}
         />
+      )}
+      {orderToView && (
+        <OrderDetailsDialog order={orderToView} onClose={closeOrderDetails} />
       )}
     </>
   )

@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  ChevronsUpDown,
   CircleX,
   Eye,
   LoaderCircle,
@@ -14,15 +13,10 @@ import {
 } from 'lucide-react'
 import type { RegistrationDecisionStatus } from '../../api/users.api'
 import type { RegistrationRequest } from '../../types/registration-request'
+import AdminSelect, { ADMIN_PAGE_SIZE_OPTIONS } from './AdminSelect'
 import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
-export type RegistrationRequestSortKey = 'name' | 'requestedAt'
 export type SortDirection = 'ascending' | 'descending'
-
-export interface RegistrationRequestSort {
-  key: RegistrationRequestSortKey
-  direction: SortDirection
-}
 
 export interface RegistrationRequestsTableHandle {
   focusSummary: () => void
@@ -36,8 +30,8 @@ interface RegistrationRequestsTableProps {
   currentPage: number
   totalPages: number
   rowsPerPage: number
-  sort?: RegistrationRequestSort
-  onSort?: (key: RegistrationRequestSortKey) => void
+  sortDirection?: SortDirection
+  onSort?: () => void
   onPageChange: (page: number) => void
   onRowsPerPageChange: (rowsPerPage: number) => void
   isLoading?: boolean
@@ -45,6 +39,7 @@ interface RegistrationRequestsTableProps {
   onRetry?: () => void
   onApprove: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   onReject: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
+  onViewDetails: (request: RegistrationRequest, trigger: HTMLButtonElement) => void
   processingRequest?: {
     requestId: string
     status: RegistrationDecisionStatus
@@ -75,11 +70,7 @@ function formatRequestedAt(requestedAt: string) {
   return `${requestDateFormatter.format(date)} à ${requestTimeFormatter.format(date)}`
 }
 
-function SortIcon({ active, direction }: { active: boolean; direction: SortDirection }) {
-  if (!active) {
-    return <ChevronsUpDown aria-hidden="true" />
-  }
-
+function SortIcon({ direction }: { direction: SortDirection }) {
   return direction === 'ascending'
     ? <ChevronUp aria-hidden="true" />
     : <ChevronDown aria-hidden="true" />
@@ -134,7 +125,7 @@ const RegistrationRequestsTable = forwardRef<
   currentPage,
   totalPages,
   rowsPerPage,
-  sort,
+  sortDirection,
   onSort,
   onPageChange,
   onRowsPerPageChange,
@@ -143,6 +134,7 @@ const RegistrationRequestsTable = forwardRef<
   onRetry,
   onApprove,
   onReject,
+  onViewDetails,
   processingRequest = null,
 }: RegistrationRequestsTableProps, forwardedRef) {
   const summaryRef = useRef<HTMLParagraphElement>(null)
@@ -152,7 +144,7 @@ const RegistrationRequestsTable = forwardRef<
     : Math.min(firstVisibleRequest + requests.length - 1, resultCount)
   const paginationItems = getPaginationItems(currentPage, totalPages)
   const requestLabel = resultCount === 1 ? 'demande' : 'demandes'
-  const sortingEnabled = sort !== undefined && onSort !== undefined
+  const sortingEnabled = sortDirection !== undefined && onSort !== undefined
   const summary = isLoading
     ? 'Chargement des demandes…'
     : hasError
@@ -222,47 +214,25 @@ const RegistrationRequestsTable = forwardRef<
           <table className="admin-table" aria-label="Demandes d’inscription">
             <thead>
               <tr>
-                <th
-                  scope="col"
-                  aria-sort={sortingEnabled ? (sort.key === 'name' ? sort.direction : 'none') : undefined}
-                >
-                  {sortingEnabled ? (
-                    <button
-                      className={`admin-table__sort ${sort.key === 'name' ? 'admin-table__sort--active' : ''}`}
-                      type="button"
-                      disabled={processingRequest !== null}
-                      onClick={() => onSort('name')}
-                      aria-label={`Trier par nom${sort.key === 'name' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
-                    >
-                      <span>Nom</span>
-                      <SortIcon active={sort.key === 'name'} direction={sort.direction} />
-                    </button>
-                  ) : (
-                    <span>Nom</span>
-                  )}
-                </th>
+                <th scope="col">Nom</th>
                 <th scope="col">Email</th>
                 <th
                   scope="col"
-                  aria-sort={sortingEnabled ? (sort.key === 'requestedAt' ? sort.direction : 'none') : undefined}
+                  aria-sort={sortingEnabled ? sortDirection : undefined}
                 >
                   {sortingEnabled ? (
-                    <AdminSortTooltip
-                      label={getNextDateSortLabel(
-                        sort.key === 'requestedAt' ? sort.direction : undefined,
-                      )}
-                    >
+                    <AdminSortTooltip label={getNextDateSortLabel(sortDirection)}>
                       {(tooltipId) => (
                         <button
-                          className={`admin-table__sort ${sort.key === 'requestedAt' ? 'admin-table__sort--active' : ''}`}
+                          className="admin-table__sort admin-table__sort--active"
                           type="button"
                           disabled={processingRequest !== null}
-                          onClick={() => onSort('requestedAt')}
-                          aria-label={`Trier par date de demande${sort.key === 'requestedAt' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
+                          onClick={onSort}
+                          aria-label={`Trier par date de demande, ordre ${sortDirection === 'ascending' ? 'croissant' : 'décroissant'}`}
                           aria-describedby={tooltipId}
                         >
                           <span>Date de demande</span>
-                          <SortIcon active={sort.key === 'requestedAt'} direction={sort.direction} />
+                          <SortIcon direction={sortDirection} />
                         </button>
                       )}
                     </AdminSortTooltip>
@@ -331,9 +301,9 @@ const RegistrationRequestsTable = forwardRef<
                         <button
                           className="admin-action-button admin-action-button--details"
                           type="button"
-                          disabled
+                          disabled={actionsDisabled}
                           aria-label={`Voir les détails de la demande de ${fullName}`}
-                          title="Cette action sera disponible prochainement"
+                          onClick={(event) => onViewDetails(request, event.currentTarget)}
                         >
                           <Eye aria-hidden="true" />
                           <span>Voir les détails</span>
@@ -403,20 +373,18 @@ const RegistrationRequestsTable = forwardRef<
           </nav>
 
           <div className="admin-page-size">
-            <label htmlFor="admin-page-size">Lignes par page</label>
-            <div className="admin-select-control">
-              <select
-                id="admin-page-size"
-                value={rowsPerPage}
-                disabled={processingRequest !== null}
-                onChange={(event) => changeRowsPerPage(Number(event.target.value))}
-              >
-                <option value="5">5</option>
-                <option value="10">10</option>
-                <option value="20">20</option>
-              </select>
-              <ChevronDown aria-hidden="true" />
-            </div>
+            <label id="admin-requests-page-size-label" htmlFor="admin-requests-page-size">
+              Lignes par page
+            </label>
+            <AdminSelect
+              id="admin-requests-page-size"
+              labelId="admin-requests-page-size-label"
+              value={String(rowsPerPage)}
+              options={ADMIN_PAGE_SIZE_OPTIONS}
+              placement="top"
+              disabled={processingRequest !== null}
+              onChange={(value) => changeRowsPerPage(Number(value))}
+            />
           </div>
         </footer>
       )}

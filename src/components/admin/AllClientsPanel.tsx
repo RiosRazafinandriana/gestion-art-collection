@@ -6,9 +6,10 @@ import {
 import type { ClientStatus, ClientSummary } from '../../types/client'
 import AllClientsFilters, { type ClientStatusFilter } from './AllClientsFilters'
 import AllClientsTable, {
-  type ClientSort,
-  type ClientSortKey,
+  type AllClientsTableHandle,
+  type ClientSortDirection,
 } from './AllClientsTable'
+import ClientProfileDialog from './ClientProfileDialog'
 
 type ClientsLoadStatus = 'loading' | 'ready' | 'error'
 
@@ -27,10 +28,7 @@ const initialClientsState: ClientsState = {
   clients: [],
 }
 
-const defaultSort: ClientSort = {
-  key: 'createdAt',
-  direction: 'descending',
-}
+const defaultSortDirection: ClientSortDirection = 'descending'
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError'
@@ -41,11 +39,14 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ClientStatusFilter>('all')
-  const [sort, setSort] = useState<ClientSort>(defaultSort)
+  const [sortDirection, setSortDirection] = useState<ClientSortDirection>(defaultSortDirection)
   const [currentPage, setCurrentPage] = useState(1)
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [reloadVersion, setReloadVersion] = useState(0)
+  const [clientToView, setClientToView] = useState<ClientSummary | null>(null)
   const requestIdRef = useRef(0)
+  const profileTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const clientsTableRef = useRef<AllClientsTableHandle>(null)
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -82,8 +83,8 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
       search: debouncedQuery || undefined,
       page: currentPage,
       pageSize: rowsPerPage,
-      sortBy: sort.key === 'name' ? 'name' : 'created_at',
-      sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+      sortBy: 'created_at',
+      sortOrder: sortDirection === 'ascending' ? 'asc' : 'desc',
       signal: controller.signal,
     })
       .then((response) => {
@@ -133,7 +134,7 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
       active = false
       controller.abort()
     }
-  }, [accessToken, currentPage, debouncedQuery, reloadVersion, rowsPerPage, sort, statusFilter])
+  }, [accessToken, currentPage, debouncedQuery, reloadVersion, rowsPerPage, sortDirection, statusFilter])
 
   const total = clientsState.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / rowsPerPage))
@@ -143,13 +144,10 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
     setCurrentPage(1)
   }
 
-  const changeSort = (key: ClientSortKey) => {
-    setSort((currentSort) => ({
-      key,
-      direction: currentSort.key === key
-        ? currentSort.direction === 'ascending' ? 'descending' : 'ascending'
-        : key === 'name' ? 'ascending' : 'descending',
-    }))
+  const changeSort = () => {
+    setSortDirection((currentDirection) => (
+      currentDirection === 'ascending' ? 'descending' : 'ascending'
+    ))
     setCurrentPage(1)
   }
 
@@ -162,8 +160,26 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
     setQuery('')
     setDebouncedQuery('')
     setStatusFilter('all')
-    setSort(defaultSort)
+    setSortDirection(defaultSortDirection)
     setCurrentPage(1)
+  }
+
+  const viewProfile = (client: ClientSummary, trigger: HTMLButtonElement) => {
+    profileTriggerRef.current = trigger
+    setClientToView(client)
+  }
+
+  const closeProfile = () => {
+    const trigger = profileTriggerRef.current
+    profileTriggerRef.current = null
+    setClientToView(null)
+    window.requestAnimationFrame(() => {
+      if (trigger?.isConnected) {
+        trigger.focus()
+      } else {
+        clientsTableRef.current?.focusSummary()
+      }
+    })
   }
 
   return (
@@ -176,19 +192,24 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
         onReset={resetFilters}
       />
       <AllClientsTable
+        ref={clientsTableRef}
         clients={clientsState.clients}
         resultCount={total}
         currentPage={currentPage}
         totalPages={totalPages}
         rowsPerPage={rowsPerPage}
-        sort={sort}
+        sortDirection={sortDirection}
         onSort={changeSort}
+        onViewProfile={viewProfile}
         onPageChange={setCurrentPage}
         onRowsPerPageChange={changeRowsPerPage}
         isLoading={clientsState.status === 'loading'}
         hasError={clientsState.status === 'error'}
         onRetry={() => setReloadVersion((currentVersion) => currentVersion + 1)}
       />
+      {clientToView && (
+        <ClientProfileDialog client={clientToView} onClose={closeProfile} />
+      )}
     </>
   )
 }

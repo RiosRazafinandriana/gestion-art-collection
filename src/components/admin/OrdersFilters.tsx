@@ -1,4 +1,5 @@
-import { ChevronDown, RotateCcw, Search } from 'lucide-react'
+import { RotateCcw, Search } from 'lucide-react'
+import AdminSelect from './AdminSelect'
 import type { OrdersTab } from './OrderTabs'
 
 interface OrdersFiltersProps {
@@ -9,6 +10,14 @@ interface OrdersFiltersProps {
   onStatusChange: (status: OrdersTab) => void
   onReset: () => void
 }
+
+const orderStatusOptions = [
+  { value: 'all', label: 'Tous les statuts' },
+  { value: 'pending', label: 'À valider', tone: 'gold' },
+  { value: 'in_progress', label: 'En cours', tone: 'blue' },
+  { value: 'active', label: 'Terminée', tone: 'green' },
+  { value: 'inactive', label: 'Annulée', tone: 'red' },
+] as const
 
 function OrdersFilters({
   query,
@@ -43,21 +52,16 @@ function OrdersFilters({
 
       {!isStatusFixed && (
         <div className="admin-filter-field">
-          <label className="admin-filter-label" htmlFor="admin-order-status">Statut</label>
-          <div className="admin-select-control">
-            <select
-              id="admin-order-status"
-              value={status}
-              onChange={(event) => onStatusChange(event.target.value as OrdersTab)}
-            >
-              <option value="all">Tous les statuts</option>
-              <option value="pending">À valider</option>
-              <option value="in_progress">En cours</option>
-              <option value="active">Terminée</option>
-              <option value="inactive">Annulée</option>
-            </select>
-            <ChevronDown aria-hidden="true" />
-          </div>
+          <label id="admin-order-status-label" className="admin-filter-label" htmlFor="admin-order-status">
+            Statut
+          </label>
+          <AdminSelect
+            id="admin-order-status"
+            labelId="admin-order-status-label"
+            value={status}
+            options={orderStatusOptions}
+            onChange={onStatusChange}
+          />
         </div>
       )}
 

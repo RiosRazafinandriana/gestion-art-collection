@@ -390,6 +390,10 @@ Les champs ont une hauteur minimale de `44 px`. Les filtres de date et le compos
 
 Les champs suivent le traitement défini en section 10.1. Chaque contrôle possède un nom accessible. Une recherche compacte peut utiliser un label visuellement masqué, mais son placeholder ne remplace jamais ce label. Les filtres visibles conservent leur label au-dessus du contrôle. L’action de réinitialisation associe une icône et un texte explicite.
 
+Les sélecteurs métier utilisent une liste personnalisée afin d’éviter le rendu variable des menus natifs. Le contrôle fermé conserve une surface noire, une bordure bronze, un rayon de `5 px` et un chevron Lucide ; son état ouvert renforce la bordure dorée et retourne le chevron. La liste reprend la surface `#0B0C0C`, une bordure dorée fine, une ombre noire profonde et la largeur du contrôle. Les options ont une hauteur minimale de `40 px`, portée à `44 px` sous `700 px`. Le survol ou l’option parcourue au clavier reçoit un voile bronze discret ; la sélection combine un fond bronze atténué, une coche dorée et un texte ivoire, sans reprendre la sélection bleue du système.
+
+Les options de statut peuvent présenter un point sémantique — or pour « À valider », bleu pour « En cours », vert pour un état actif ou terminé et rouge pour un état suspendu ou annulé. Ce point reste décoratif et accompagne toujours un libellé. Le contrôle expose son état ouvert, la liste et l’option active aux technologies d’assistance. Entrée et Espace ouvrent ou sélectionnent, les flèches parcourent les options, Début et Fin atteignent les extrémités, et Échap referme sans modifier la valeur.
+
 ### 14.5 Tableau, actions et pagination
 
 Les données tabulaires sont rendues avec une structure de tableau sémantique. Les en-têtes identifient leurs colonnes et les contrôles de tri exposent leur état aux technologies d’assistance. Les avatars circulaires à initiales facilitent le balayage visuel mais ne remplacent jamais le nom textuel du client.
@@ -400,11 +404,11 @@ Les actions de ligne sont des variantes compactes de même poids visuel :
 - « Refuser » utilise le danger `#EF4138` et sa bordure dédiée ;
 - « Voir les détails » utilise l’accent fonctionnel `#D69A2B`.
 
-Dans les commandes, « Valider » et « Terminer » utilisent le vert, « Annuler » le rouge et « Voir la commande » l’or. Les colonnes et actions varient selon le statut : les vues de traitement privilégient les actions, les vues terminées ou annulées présentent le statut. Les contrôles de détail actuellement indisponibles ne constituent pas une référence pour la conception d’une fiche détaillée.
+Dans les commandes, « Valider » et « Terminer » utilisent le vert, « Annuler » le rouge et « Voir la commande » l’or. Les colonnes et actions varient selon le statut : les vues de traitement privilégient les actions, les autres vues présentent le statut. « Voir la commande » reste disponible dans toutes les vues.
 
 Chaque action associe une icône à un libellé. Leur fond reste sombre afin de conserver une hiérarchie secondaire par rapport au contenu et d’éviter plusieurs actions dominantes dans une même ligne.
 
-Le résumé des résultats se situe au-dessus des données ; le pied du tableau complète cette information avec la plage affichée, les pages disponibles et le nombre de lignes par page. La page courante combine bordure dorée, contraste de texte et état accessible. Les flèches seules reçoivent un nom accessible. Les contrôles de pagination utilisent un rayon de `4 px`.
+Le résumé des résultats se situe au-dessus des données ; le pied du tableau complète cette information avec la plage affichée, les pages disponibles et le nombre de lignes par page. La page courante combine bordure dorée, contraste de texte et état accessible. Les flèches seules reçoivent un nom accessible. Les contrôles de pagination utilisent un rayon de `4 px`. Le sélecteur du nombre de lignes reprend le composant métier décrit en section 14.4 et ouvre sa liste vers le haut pour rester visible au bord inférieur du tableau.
 
 ### 14.6 Responsive
 
@@ -435,7 +439,7 @@ Les contrôles temporairement bloqués pendant une requête sont désactivés po
 
 Les badges de statut utilisent une surface noire translucide `rgba(5, 6, 6, 0.48)` et une bordure sémantique fine. Le point de commande peut recevoir un halo local discret ; il reste décoratif et ne remplace pas le libellé. Les badges ne prennent pas la forme de boutons interactifs.
 
-### 14.9 Modales de décision et de résultat
+### 14.9 Modales de décision, de résultat et de consultation
 
 Les références sont `AdminDecisionDialog` pour la confirmation de validation ou de refus d’inscription et le résultat d’une décision, et `OrderTransitionDialog` pour valider, terminer ou annuler une commande. Leur traitement commun comprend :
 
@@ -451,6 +455,17 @@ Toute action « Valider » dans les tableaux d’inscriptions et de commandes ou
 Les confirmations utilisent un dialogue modal avec une sémantique `alertdialog`, un titre et une description accessibles. Le focus initial va à l’action permettant de revenir sans confirmer ; un message de réussite place le focus sur « Fermer ». La fermeture par Échap, croix ou clic sur le voile est admise au repos. Pendant le traitement, la fermeture et les doubles validations sont bloquées ; l’action principale conserve un libellé de progression, un état `aria-disabled` et un indicateur de chargement. Le focus reste dans la modale, puis revient au déclencheur ou à un repère pertinent du tableau si la ligne a disparu.
 
 La réussite d’une décision d’inscription est présentée dans une modale. Le résultat d’une action sur une commande est présenté dans la page selon la section 14.10 ; ces retours ne nécessitent pas tous une modale.
+
+Les fiches « Voir la commande », « Voir le profil » et « Voir les détails » utilisent une modale de consultation commune. Elle reprend la surface, le voile, le rayon, l’ombre et le mouvement des modales de décision, mais privilégie la lecture de données :
+
+- une largeur de `min(660px, calc(100vw - 32px))` et un accent doré non sémantique ;
+- un en-tête aligné à gauche avec une icône cerclée, un surtitre, un titre et un badge de statut explicite ;
+- des sections fonctionnelles sombres à bordure bronze discrète, organisées en une grille de deux colonnes ;
+- une référence technique en caractères monospace, autorisée à revenir à la ligne sans provoquer de débordement ;
+- une croix et une action « Fermer » à contour doré, sans action métier concurrente ;
+- sous `700 px`, une marge totale minimale de `24 px`, une grille ramenée à une colonne et l’action de fermeture en pleine largeur.
+
+Une modale de consultation utilise la sémantique `dialog`, contrairement aux confirmations qui utilisent `alertdialog`. Le focus initial va à « Fermer ». La fermeture par Échap, croix ou clic sur le voile est admise et le focus revient au contrôle ayant ouvert la fiche, ou au résumé du tableau si ce contrôle n’existe plus. Les données utilisent des listes de descriptions et les dates un élément `time` afin de conserver une structure lisible par les technologies d’assistance.
 
 ### 14.10 Chargement, absence de données et messages de résultat
 
@@ -469,8 +484,8 @@ Les actions de ligne en cours remplacent leur icône par un indicateur de traite
 Les éléments suivants nécessitent encore des écrans métier représentatifs avant d’être intégrés à la charte :
 
 - graphiques, indicateurs agrégés et tableaux de bord analytiques ;
-- fiches détaillées et formulaires métier complexes ;
-- modales autres que les confirmations et résultats décrits en section 14.9, notifications temporaires flottantes, infobulles et panneaux de détail latéraux ;
+- pages de fiche détaillée et formulaires métier complexes ;
+- modales autres que les confirmations, résultats et consultations décrits en section 14.9, notifications temporaires flottantes, infobulles et panneaux de détail latéraux ;
 - badges de statut autres que les compteurs, statuts clients et statuts commandes documentés ;
 - squelettes de chargement, chargement progressif des données et pages d’erreur système globales hors états de session décrits ;
 - variantes de boutons autres que les actions publiques, actions compactes et boutons de modale documentés ;
