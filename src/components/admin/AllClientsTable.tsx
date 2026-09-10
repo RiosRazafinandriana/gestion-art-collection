@@ -13,13 +13,7 @@ import {
 import type { ClientSummary } from '../../types/client'
 import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
-export type ClientSortKey = 'name' | 'createdAt'
 export type ClientSortDirection = 'ascending' | 'descending'
-
-export interface ClientSort {
-  key: ClientSortKey
-  direction: ClientSortDirection
-}
 
 export interface AllClientsTableHandle {
   focusSummary: () => void
@@ -33,8 +27,8 @@ interface AllClientsTableProps {
   currentPage: number
   totalPages: number
   rowsPerPage: number
-  sort: ClientSort
-  onSort: (key: ClientSortKey) => void
+  sortDirection: ClientSortDirection
+  onSort: () => void
   onPageChange: (page: number) => void
   onRowsPerPageChange: (rowsPerPage: number) => void
   isLoading?: boolean
@@ -123,7 +117,7 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
     currentPage,
     totalPages,
     rowsPerPage,
-    sort,
+    sortDirection,
     onSort,
     onPageChange,
     onRowsPerPageChange,
@@ -211,34 +205,22 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
             <table className="admin-table admin-table--clients" aria-label="Tous les clients">
               <thead>
                 <tr>
-                  <th scope="col" aria-sort={sort.key === 'name' ? sort.direction : 'none'}>
-                    <button
-                      className={`admin-table__sort ${sort.key === 'name' ? 'admin-table__sort--active' : ''}`}
-                      type="button"
-                      onClick={() => onSort('name')}
-                      aria-label={`Trier par nom${sort.key === 'name' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
-                    >
-                      <span>Nom</span>
-                      <SortIcon active={sort.key === 'name'} direction={sort.direction} />
-                    </button>
-                  </th>
+                  <th scope="col">Nom</th>
                   <th scope="col">Email</th>
-                  <th scope="col" aria-sort={sort.key === 'createdAt' ? sort.direction : 'none'}>
+                  <th scope="col" aria-sort={sortDirection}>
                     <AdminSortTooltip
-                      label={getNextDateSortLabel(
-                        sort.key === 'createdAt' ? sort.direction : undefined,
-                      )}
+                      label={getNextDateSortLabel(sortDirection)}
                     >
                       {(tooltipId) => (
                         <button
-                          className={`admin-table__sort ${sort.key === 'createdAt' ? 'admin-table__sort--active' : ''}`}
+                          className="admin-table__sort admin-table__sort--active"
                           type="button"
-                          onClick={() => onSort('createdAt')}
-                          aria-label={`Trier par date d’inscription${sort.key === 'createdAt' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
+                          onClick={onSort}
+                          aria-label={`Trier par date d’inscription, ordre ${sortDirection === 'ascending' ? 'croissant' : 'décroissant'}`}
                           aria-describedby={tooltipId}
                         >
                           <span>Date d’inscription</span>
-                          <SortIcon active={sort.key === 'createdAt'} direction={sort.direction} />
+                          <SortIcon active direction={sortDirection} />
                         </button>
                       )}
                     </AdminSortTooltip>

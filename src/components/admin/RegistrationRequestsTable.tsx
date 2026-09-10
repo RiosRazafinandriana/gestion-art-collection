@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  ChevronsUpDown,
   CircleX,
   Eye,
   LoaderCircle,
@@ -16,13 +15,7 @@ import type { RegistrationDecisionStatus } from '../../api/users.api'
 import type { RegistrationRequest } from '../../types/registration-request'
 import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
 
-export type RegistrationRequestSortKey = 'name' | 'requestedAt'
 export type SortDirection = 'ascending' | 'descending'
-
-export interface RegistrationRequestSort {
-  key: RegistrationRequestSortKey
-  direction: SortDirection
-}
 
 export interface RegistrationRequestsTableHandle {
   focusSummary: () => void
@@ -36,8 +29,8 @@ interface RegistrationRequestsTableProps {
   currentPage: number
   totalPages: number
   rowsPerPage: number
-  sort?: RegistrationRequestSort
-  onSort?: (key: RegistrationRequestSortKey) => void
+  sortDirection?: SortDirection
+  onSort?: () => void
   onPageChange: (page: number) => void
   onRowsPerPageChange: (rowsPerPage: number) => void
   isLoading?: boolean
@@ -75,11 +68,7 @@ function formatRequestedAt(requestedAt: string) {
   return `${requestDateFormatter.format(date)} à ${requestTimeFormatter.format(date)}`
 }
 
-function SortIcon({ active, direction }: { active: boolean; direction: SortDirection }) {
-  if (!active) {
-    return <ChevronsUpDown aria-hidden="true" />
-  }
-
+function SortIcon({ direction }: { direction: SortDirection }) {
   return direction === 'ascending'
     ? <ChevronUp aria-hidden="true" />
     : <ChevronDown aria-hidden="true" />
@@ -134,7 +123,7 @@ const RegistrationRequestsTable = forwardRef<
   currentPage,
   totalPages,
   rowsPerPage,
-  sort,
+  sortDirection,
   onSort,
   onPageChange,
   onRowsPerPageChange,
@@ -152,7 +141,7 @@ const RegistrationRequestsTable = forwardRef<
     : Math.min(firstVisibleRequest + requests.length - 1, resultCount)
   const paginationItems = getPaginationItems(currentPage, totalPages)
   const requestLabel = resultCount === 1 ? 'demande' : 'demandes'
-  const sortingEnabled = sort !== undefined && onSort !== undefined
+  const sortingEnabled = sortDirection !== undefined && onSort !== undefined
   const summary = isLoading
     ? 'Chargement des demandes…'
     : hasError
@@ -222,47 +211,25 @@ const RegistrationRequestsTable = forwardRef<
           <table className="admin-table" aria-label="Demandes d’inscription">
             <thead>
               <tr>
-                <th
-                  scope="col"
-                  aria-sort={sortingEnabled ? (sort.key === 'name' ? sort.direction : 'none') : undefined}
-                >
-                  {sortingEnabled ? (
-                    <button
-                      className={`admin-table__sort ${sort.key === 'name' ? 'admin-table__sort--active' : ''}`}
-                      type="button"
-                      disabled={processingRequest !== null}
-                      onClick={() => onSort('name')}
-                      aria-label={`Trier par nom${sort.key === 'name' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
-                    >
-                      <span>Nom</span>
-                      <SortIcon active={sort.key === 'name'} direction={sort.direction} />
-                    </button>
-                  ) : (
-                    <span>Nom</span>
-                  )}
-                </th>
+                <th scope="col">Nom</th>
                 <th scope="col">Email</th>
                 <th
                   scope="col"
-                  aria-sort={sortingEnabled ? (sort.key === 'requestedAt' ? sort.direction : 'none') : undefined}
+                  aria-sort={sortingEnabled ? sortDirection : undefined}
                 >
                   {sortingEnabled ? (
-                    <AdminSortTooltip
-                      label={getNextDateSortLabel(
-                        sort.key === 'requestedAt' ? sort.direction : undefined,
-                      )}
-                    >
+                    <AdminSortTooltip label={getNextDateSortLabel(sortDirection)}>
                       {(tooltipId) => (
                         <button
-                          className={`admin-table__sort ${sort.key === 'requestedAt' ? 'admin-table__sort--active' : ''}`}
+                          className="admin-table__sort admin-table__sort--active"
                           type="button"
                           disabled={processingRequest !== null}
-                          onClick={() => onSort('requestedAt')}
-                          aria-label={`Trier par date de demande${sort.key === 'requestedAt' ? `, ordre ${sort.direction === 'ascending' ? 'croissant' : 'décroissant'}` : ''}`}
+                          onClick={onSort}
+                          aria-label={`Trier par date de demande, ordre ${sortDirection === 'ascending' ? 'croissant' : 'décroissant'}`}
                           aria-describedby={tooltipId}
                         >
                           <span>Date de demande</span>
-                          <SortIcon active={sort.key === 'requestedAt'} direction={sort.direction} />
+                          <SortIcon direction={sortDirection} />
                         </button>
                       )}
                     </AdminSortTooltip>

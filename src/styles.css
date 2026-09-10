@@ -1517,7 +1517,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .admin-table__actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 24px;
 }
 

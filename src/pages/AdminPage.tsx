@@ -13,9 +13,8 @@ import AdminPageHeader from '../components/admin/AdminPageHeader'
 import ClientTabs, { type ClientsTab } from '../components/admin/ClientTabs'
 import PendingRequestsNotice from '../components/admin/PendingRequestsNotice'
 import RegistrationRequestsTable, {
-  type RegistrationRequestSort,
-  type RegistrationRequestSortKey,
   type RegistrationRequestsTableHandle,
+  type SortDirection,
 } from '../components/admin/RegistrationRequestsTable'
 import type { RegistrationRequest } from '../types/registration-request'
 
@@ -49,10 +48,7 @@ const initialRequestsState: RequestsState = {
   requests: [],
 }
 
-const defaultRequestsSort: RegistrationRequestSort = {
-  key: 'requestedAt',
-  direction: 'descending',
-}
+const defaultRequestsSortDirection: SortDirection = 'descending'
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError'
@@ -91,7 +87,9 @@ function AdminPage() {
   const [requestsState, setRequestsState] = useState<RequestsState>(initialRequestsState)
   const [currentPage, setCurrentPage] = useState(1)
   const [rowsPerPage, setRowsPerPage] = useState(10)
-  const [requestsSort, setRequestsSort] = useState<RegistrationRequestSort>(defaultRequestsSort)
+  const [requestsSortDirection, setRequestsSortDirection] = useState<SortDirection>(
+    defaultRequestsSortDirection,
+  )
   const [reloadVersion, setReloadVersion] = useState(0)
   const [decisionInProgress, setDecisionInProgress] = useState<DecisionInProgress | null>(null)
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState>(null)
@@ -123,8 +121,8 @@ function AdminPage() {
       accessToken,
       page: currentPage,
       pageSize: rowsPerPage,
-      sortBy: requestsSort.key === 'name' ? 'name' : 'created_at',
-      sortOrder: requestsSort.direction === 'ascending' ? 'asc' : 'desc',
+      sortBy: 'created_at',
+      sortOrder: requestsSortDirection === 'ascending' ? 'asc' : 'desc',
       signal: controller.signal,
     })
       .then((response) => {
@@ -170,7 +168,7 @@ function AdminPage() {
       active = false
       controller.abort()
     }
-  }, [accessToken, currentPage, reloadVersion, requestsSort, rowsPerPage])
+  }, [accessToken, currentPage, reloadVersion, requestsSortDirection, rowsPerPage])
 
   useEffect(() => {
     if (!decisionError) {
@@ -188,17 +186,14 @@ function AdminPage() {
     setCurrentPage(1)
   }
 
-  const changeRequestsSort = (key: RegistrationRequestSortKey) => {
+  const changeRequestsSort = () => {
     if (decisionInFlightRef.current) {
       return
     }
 
-    setRequestsSort((currentSort) => ({
-      key,
-      direction: currentSort.key === key
-        ? currentSort.direction === 'ascending' ? 'descending' : 'ascending'
-        : key === 'name' ? 'ascending' : 'descending',
-    }))
+    setRequestsSortDirection((currentDirection) => (
+      currentDirection === 'ascending' ? 'descending' : 'ascending'
+    ))
     setCurrentPage(1)
   }
 
@@ -364,7 +359,7 @@ function AdminPage() {
             currentPage={currentPage}
             totalPages={totalPages}
             rowsPerPage={rowsPerPage}
-            sort={requestsSort}
+            sortDirection={requestsSortDirection}
             onSort={changeRequestsSort}
             onPageChange={setCurrentPage}
             onRowsPerPageChange={changeRowsPerPage}
