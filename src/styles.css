@@ -368,6 +368,16 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   margin: 16px -2px;
 }
 
+.admin-sidebar__logout {
+  width: calc(100% + 4px);
+  margin: 16px -2px;
+}
+
+.admin-sidebar__logout:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
 .admin-sidebar__profile {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 18px;
