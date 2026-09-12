@@ -1,16 +1,30 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  InternalServerErrorException,
+  Logger,
   NotFoundException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { AuthPrincipal } from '../auth/auth.types';
 import { Role } from '../common/auth/role.enum';
 import { UsersRepository } from '../users/users.repository';
+import { ClientProductInstanceImagesStorage } from './client-product-instance-images.storage';
 import {
   ClientsProductsInstancesRepository,
   type ProductCriteria,
 } from './client-products-instances.repository';
+import {
+  MAX_INSTANCE_IMAGES_PER_UPLOAD,
+  MAX_INSTANCE_IMAGE_SIZE_BYTES,
+  isAllowedInstanceImageMimeType,
+  type InstanceImageMimeType,
+  type InstanceImageUpload,
+} from './domain/instance-images.domain';
 import {
   ALLOWED_STATUS_TRANSITIONS,
   InstancesStatus,
@@ -26,12 +40,118 @@ export interface WebhookResult {
   alreadyProcessed: boolean;
 }
 
+export interface InstanceImageDto {
+  id: string;
+  url: string;
+  createdAt: string;
+}
+
+export interface AddInstanceImagesResult {
+  images: InstanceImageDto[];
+}
+
+interface PreparedImage {
+  file: InstanceImageUpload;
+  mimeType: InstanceImageMimeType;
+  storagePath: string;
+}
+
 @Injectable()
 export class ClientsProductsInstancesService {
+  private readonly logger = new Logger(ClientsProductsInstancesService.name);
+
   constructor(
     private readonly usersRepository: UsersRepository,
     private readonly instancesRepository: ClientsProductsInstancesRepository,
+    private readonly imagesStorage: ClientProductInstanceImagesStorage,
   ) {}
+
+  async findClientCollection(clientId: string) {
+    const collection =
+      await this.instancesRepository.findClientCollection(clientId);
+    const storagePaths = collection.flatMap((instance) =>
+      instance.images.map((image) => image.storage_path),
+    );
+    const signedUrls =
+      await this.imagesStorage.createSignedUrls(storagePaths);
+
+    return collection.map((instance) => ({
+      ...instance,
+      images: instance.images.map((image) => ({
+        id: image.id,
+        url: this.getSignedUrl(signedUrls, image.storage_path),
+        created_at: image.created_at,
+      })),
+    }));
+  }
+
+  async addImages(
+    instanceId: string,
+    clientId: string,
+    files: InstanceImageUpload[] | undefined,
+  ): Promise<AddInstanceImagesResult> {
+    const instance = await this.instancesRepository.findById(
+      instanceId,
+      clientId,
+    );
+
+    if (!instance) {
+      throw new NotFoundException('Instance not found');
+    }
+
+    if (instance.status !== InstancesStatus.ACTIVE) {
+      throw new ConflictException('Instance is not active');
+    }
+
+    const preparedImages = this.prepareImages(instanceId, clientId, files);
+    const uploadResults = await Promise.allSettled(
+      preparedImages.map((image) =>
+        this.imagesStorage.upload(
+          image.storagePath,
+          image.file.buffer,
+          image.mimeType,
+        ),
+      ),
+    );
+    const uploadedPaths = preparedImages
+      .filter((_image, index) => uploadResults[index].status === 'fulfilled')
+      .map((image) => image.storagePath);
+
+    if (uploadResults.some((result) => result.status === 'rejected')) {
+      await this.cleanupUploadedImages(uploadedPaths);
+      throw new InternalServerErrorException(
+        'Unable to upload images',
+      );
+    }
+
+    const storagePaths = preparedImages.map((image) => image.storagePath);
+    let signedUrls: Map<string, string>;
+
+    try {
+      signedUrls = await this.imagesStorage.createSignedUrls(storagePaths);
+    } catch (error) {
+      await this.cleanupUploadedImages(storagePaths);
+      throw error;
+    }
+
+    try {
+      const images = await this.instancesRepository.insertImages(
+        instanceId,
+        storagePaths,
+      );
+
+      return {
+        images: images.map((image) => ({
+          id: image.id,
+          url: this.getSignedUrl(signedUrls, image.storage_path),
+          createdAt: image.created_at,
+        })),
+      };
+    } catch (error) {
+      await this.cleanupUploadedImages(storagePaths);
+      throw error;
+    }
+  }
 
   async findAdminOrders(
     query: QueryAdminOrdersDto,
@@ -58,6 +178,7 @@ export class ClientsProductsInstancesService {
         product: {
           id: order.product.id,
           name: order.product.name,
+          price: order.product.price,
         },
         status: order.status,
         createdAt: order.created_at,
@@ -184,5 +305,101 @@ export class ClientsProductsInstancesService {
       criteria.price,
       criteria.categoryName,
     ]);
+  }
+
+  private prepareImages(
+    instanceId: string,
+    clientId: string,
+    files: InstanceImageUpload[] | undefined,
+  ): PreparedImage[] {
+    if (!files?.length) {
+      throw new BadRequestException('At least one image is required');
+    }
+
+    if (files.length > MAX_INSTANCE_IMAGES_PER_UPLOAD) {
+      throw new BadRequestException('Too many images');
+    }
+
+    return files.map((file) => {
+      if (file.size > MAX_INSTANCE_IMAGE_SIZE_BYTES) {
+        throw new PayloadTooLargeException('Image is too large');
+      }
+
+      if (!isAllowedInstanceImageMimeType(file.mimetype)) {
+        throw new UnsupportedMediaTypeException('Unsupported image type');
+      }
+
+      const extension = this.detectImageExtension(file);
+
+      if (!extension) {
+        throw new UnsupportedMediaTypeException('Invalid image content');
+      }
+
+      return {
+        file,
+        mimeType: file.mimetype,
+        storagePath: `clients/${clientId}/instances/${instanceId}/${randomUUID()}.${extension}`,
+      };
+    });
+  }
+
+  private detectImageExtension(file: InstanceImageUpload): string | null {
+    const { buffer, mimetype } = file;
+
+    if (
+      mimetype === 'image/jpeg' &&
+      buffer.length >= 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff
+    ) {
+      return 'jpg';
+    }
+
+    if (
+      mimetype === 'image/png' &&
+      buffer.length >= 8 &&
+      buffer.subarray(0, 8).equals(
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      )
+    ) {
+      return 'png';
+    }
+
+    if (
+      mimetype === 'image/webp' &&
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    ) {
+      return 'webp';
+    }
+
+    return null;
+  }
+
+  private getSignedUrl(
+    signedUrls: Map<string, string>,
+    storagePath: string,
+  ): string {
+    const signedUrl = signedUrls.get(storagePath);
+
+    if (!signedUrl) {
+      throw new InternalServerErrorException(
+        'Signed image URL is unavailable',
+      );
+    }
+
+    return signedUrl;
+  }
+
+  private async cleanupUploadedImages(storagePaths: string[]): Promise<void> {
+    try {
+      await this.imagesStorage.remove(storagePaths);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unknown cleanup error';
+      this.logger.error(`Unable to clean up uploaded images: ${message}`);
+    }
   }
 }

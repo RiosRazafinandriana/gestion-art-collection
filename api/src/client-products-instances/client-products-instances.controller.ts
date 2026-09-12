@@ -9,14 +9,27 @@ import {
   Patch,
   Post,
   Query,
+  UnsupportedMediaTypeException,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import type { AuthPrincipal } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/auth/role.enum';
-import { ClientsProductsInstancesService } from './client-products-instances.service';
+import {
+  type AddInstanceImagesResult,
+  ClientsProductsInstancesService,
+} from './client-products-instances.service';
+import {
+  MAX_INSTANCE_IMAGES_PER_UPLOAD,
+  MAX_INSTANCE_IMAGE_SIZE_BYTES,
+  isAllowedInstanceImageMimeType,
+  type InstanceImageUpload,
+} from './domain/instance-images.domain';
 import { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
 import { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
 import { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
@@ -28,6 +41,14 @@ export class ClientsProductsInstancesController {
   constructor(
     private readonly clientsProductsInstancesService: ClientsProductsInstancesService,
   ) {}
+
+  @Roles(Role.Client)
+  @Get('collection')
+  async findClientCollection(@CurrentUser() user: AuthPrincipal) {
+    return this.clientsProductsInstancesService.findClientCollection(
+      user.userId,
+    );
+  }
 
   @Roles(Role.Admin)
   @Get()
@@ -42,6 +63,39 @@ export class ClientsProductsInstancesController {
   @Post('webhook')
   createClientsProductsInstances(@Body() payload: SupabaseWebhookDto) {
     return this.clientsProductsInstancesService.processWebhook(payload);
+  }
+
+  @Roles(Role.Client)
+  @Post(':id/images')
+  @UseInterceptors(
+    FilesInterceptor('images', MAX_INSTANCE_IMAGES_PER_UPLOAD, {
+      limits: {
+        fileSize: MAX_INSTANCE_IMAGE_SIZE_BYTES,
+        files: MAX_INSTANCE_IMAGES_PER_UPLOAD,
+      },
+      fileFilter: (_request, file, callback) => {
+        if (!isAllowedInstanceImageMimeType(file.mimetype)) {
+          callback(
+            new UnsupportedMediaTypeException('Unsupported image type'),
+            false,
+          );
+          return;
+        }
+
+        callback(null, true);
+      },
+    }),
+  )
+  async addImages(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFiles() files: InstanceImageUpload[] | undefined,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<AddInstanceImagesResult> {
+    return this.clientsProductsInstancesService.addImages(
+      id,
+      user.userId,
+      files,
+    );
   }
 
   @Roles(Role.Admin, Role.Client)

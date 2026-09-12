@@ -76,6 +76,21 @@ CREATE TABLE medusa_collection_client_product_instance (
     CONSTRAINT medusa_collection_client_product_instance_source_unique UNIQUE (source_record_id, source_line_index)
 );
 
+CREATE TABLE medusa_collection_client_product_instance_images (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    instance_id UUID NOT NULL REFERENCES medusa_collection_client_product_instance(id) ON DELETE CASCADE,
+    storage_path TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT medusa_collection_client_product_instance_images_storage_path_unique UNIQUE (storage_path)
+);
+
+-- ===========================================================================
+-- INDEXES
+-- ===========================================================================
+
+CREATE INDEX medusa_collection_client_product_instance_images_instance_id_idx
+ON medusa_collection_client_product_instance_images(instance_id);
+
 -- ===========================================================================
 -- INITIAL DATA
 -- ===========================================================================
@@ -83,6 +98,26 @@ CREATE TABLE medusa_collection_client_product_instance (
 INSERT INTO medusa_collection_roles (name)
 VALUES ('admin'), ('client')
 ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO storage.buckets (
+    id,
+    name,
+    public,
+    file_size_limit,
+    allowed_mime_types
+)
+VALUES (
+    'medusa-collection-client-product-instance-images',
+    'medusa-collection-client-product-instance-images',
+    FALSE,
+    10485760,
+    ARRAY['image/jpeg', 'image/png', 'image/webp']::TEXT[]
+)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 -- ============================================================================
 -- FUNCTIONS & TRIGGERS

@@ -1646,17 +1646,22 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 .admin-table--orders th:first-child,
 .admin-table--orders td:first-child {
-  width: 30%;
+  width: 25%;
 }
 
 .admin-table--orders th:nth-child(2),
 .admin-table--orders td:nth-child(2) {
-  width: 25%;
+  width: 22%;
 }
 
 .admin-table--orders th:nth-child(3),
 .admin-table--orders td:nth-child(3) {
-  width: 25%;
+  width: 13%;
+}
+
+.admin-table--orders th:nth-child(4),
+.admin-table--orders td:nth-child(4) {
+  width: 20%;
 }
 
 .admin-table--orders th:last-child,
@@ -1675,17 +1680,22 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 .admin-table--action-orders th:nth-child(2),
 .admin-table--action-orders td:nth-child(2) {
-  width: 16%;
+  width: 14%;
 }
 
 .admin-table--action-orders th:nth-child(3),
 .admin-table--action-orders td:nth-child(3) {
-  width: 16%;
+  width: 10%;
+}
+
+.admin-table--action-orders th:nth-child(4),
+.admin-table--action-orders td:nth-child(4) {
+  width: 14%;
 }
 
 .admin-table--action-orders th:last-child,
 .admin-table--action-orders td:last-child {
-  width: 50%;
+  width: 44%;
 }
 
 .admin-table--action-orders .admin-table__actions {
@@ -1699,27 +1709,32 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 .admin-table--status-orders th:first-child,
 .admin-table--status-orders td:first-child {
-  width: 24%;
+  width: 21%;
 }
 
 .admin-table--status-orders th:nth-child(2),
 .admin-table--status-orders td:nth-child(2) {
-  width: 20%;
+  width: 18%;
 }
 
 .admin-table--status-orders th:nth-child(3),
 .admin-table--status-orders td:nth-child(3) {
-  width: 21%;
+  width: 12%;
 }
 
 .admin-table--status-orders th:nth-child(4),
 .admin-table--status-orders td:nth-child(4) {
-  width: 14%;
+  width: 18%;
+}
+
+.admin-table--status-orders th:nth-child(5),
+.admin-table--status-orders td:nth-child(5) {
+  width: 13%;
 }
 
 .admin-table--status-orders th:last-child,
 .admin-table--status-orders td:last-child {
-  width: 21%;
+  width: 18%;
 }
 
 .admin-table tbody tr:last-child td {
@@ -1849,6 +1864,18 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   display: block;
   color: #e6dfd5;
   font-size: 12px;
+}
+
+.admin-table__price-heading,
+.admin-table__price-cell {
+  text-align: right;
+}
+
+.admin-table__price {
+  color: #e6dfd5;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .admin-order-client {

@@ -31,6 +31,25 @@ export interface InstanceRecord {
   status: InstancesStatus;
 }
 
+export interface InstanceImageRecord {
+  id: string;
+  storage_path: string;
+  created_at: string;
+}
+
+export interface ClientCollectionRecord {
+  id: string;
+  status: InstancesStatus;
+  created_at: string;
+  product: {
+    id: string;
+    name: string;
+    price: number;
+    image_url: string | null;
+  };
+  images: InstanceImageRecord[];
+}
+
 export interface AdminOrderRecord {
   id: string;
   status: InstancesStatus;
@@ -44,6 +63,7 @@ export interface AdminOrderRecord {
   product: {
     id: string;
     name: string;
+    price: number;
   };
 }
 
@@ -83,7 +103,8 @@ const ADMIN_ORDER_SELECTION = `
   ),
   product:medusa_collection_products!inner(
     id,
-    name
+    name,
+    price
   )
 `;
 
@@ -102,6 +123,60 @@ export class ClientsProductsInstancesRepository {
     @Inject(SUPABASE_CLIENT)
     private readonly supabase: SupabaseClient,
   ) {}
+
+  async findClientCollection(
+    clientId: string,
+  ): Promise<ClientCollectionRecord[]> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select(`
+        id,
+        status,
+        created_at,
+
+        product:medusa_collection_products!inner(
+          id,
+          name,
+          price,
+          image_url
+        ),
+
+        images:medusa_collection_client_product_instance_images(
+          id,
+          storage_path,
+          created_at
+        )
+      `)
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE);
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve collection');
+    }
+
+    return (data ?? []) as unknown as ClientCollectionRecord[];
+  }
+
+  async insertImages(
+    instanceId: string,
+    storagePaths: string[],
+  ): Promise<InstanceImageRecord[]> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance_images')
+      .insert(
+        storagePaths.map((storagePath) => ({
+          instance_id: instanceId,
+          storage_path: storagePath,
+        })),
+      )
+      .select('id, storage_path, created_at');
+
+    if (error || data?.length !== storagePaths.length) {
+      throw new InternalServerErrorException('Unable to save images');
+    }
+
+    return data as InstanceImageRecord[];
+  }
 
   async findAdminOrders(
     options: FindAdminOrdersOptions,

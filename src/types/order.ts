@@ -10,6 +10,7 @@ export interface OrderClientSummary {
 export interface OrderProductSummary {
   id: string
   name: string
+  price: number
 }
 
 export interface AdminOrderSummary {

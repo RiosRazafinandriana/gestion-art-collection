@@ -92,13 +92,13 @@ function validateOrderProduct(value: unknown): OrderProductSummary {
     throw new InvalidOrdersResponseError()
   }
 
-  const { id, name } = value
+  const { id, name, price } = value
 
-  if (!isNonEmptyString(id) || !isNonEmptyString(name)) {
+  if (!isNonEmptyString(id) || !isNonEmptyString(name) || !isIntegerAtLeast(price, 0)) {
     throw new InvalidOrdersResponseError()
   }
 
-  return { id, name }
+  return { id, name, price }
 }
 
 function validateOrder(value: unknown): AdminOrderSummary {
