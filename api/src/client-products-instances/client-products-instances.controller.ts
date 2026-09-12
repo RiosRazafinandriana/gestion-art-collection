@@ -51,7 +51,7 @@ export class ClientsProductsInstancesController {
   }
 
   @Roles(Role.Admin)
-  @Get()
+  @Get('orders')
   async findAdminOrders(
     @Query() query: QueryAdminOrdersDto,
   ): Promise<PaginatedAdminOrdersDto> {

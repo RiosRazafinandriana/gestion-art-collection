@@ -236,7 +236,7 @@ export async function getAdminOrders(options: GetAdminOrdersOptions): Promise<Or
     query.set('sort_order', options.sortOrder)
   }
 
-  const response = await apiRequest<unknown>(`/instances-product?${query.toString()}`, {
+  const response = await apiRequest<unknown>(`/instances-product/orders?${query.toString()}`, {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${options.accessToken}`,
