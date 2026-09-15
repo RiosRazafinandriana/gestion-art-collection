@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import AdminSelect from '../admin/AdminSelect'
+import BusinessSelect from '../business/BusinessSelect'
 import type { CollectionSortOrder } from '../../api/collection.api'
 
 interface CollectionToolbarProps {
@@ -47,7 +47,7 @@ function CollectionToolbar({
         <span id="client-collection-sort-label" className="admin-visually-hidden">
           Trier les produits
         </span>
-        <AdminSelect
+        <BusinessSelect
           id="client-collection-sort"
           labelId="client-collection-sort-label"
           value={sortOrder}

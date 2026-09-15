@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { CollectionProductGroup } from '../../types/collection'
-import AdminSelect from '../admin/AdminSelect'
+import BusinessSelect from '../business/BusinessSelect'
 
 type PaginationItem = number | `ellipsis-${number}`
 
@@ -216,7 +216,7 @@ function CollectionResults({
 
           <div className="admin-page-size">
             <span id="client-collection-page-size-label">Produits par page</span>
-            <AdminSelect
+            <BusinessSelect
               id="client-collection-page-size"
               labelId="client-collection-page-size-label"
               value={String(pageSize) as '8' | '12' | '24'}
