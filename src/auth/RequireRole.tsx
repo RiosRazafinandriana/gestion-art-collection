@@ -39,7 +39,7 @@ function RequireRole({ children, role }: RequireRoleProps) {
   if (user.role !== role) {
     return (
       <Navigate
-        to={user.role === 'admin' ? '/admin/dashboard' : '/client/dashboard'}
+        to={user.role === 'admin' ? '/admin/dashboard' : '/client/collection'}
         replace
       />
     )

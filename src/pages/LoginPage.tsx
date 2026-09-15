@@ -33,7 +33,7 @@ function LoginPage({ portal }: { portal: Portal }) {
 
     try {
       const user = await signIn(email, password)
-      navigate(user.role === 'admin' ? '/admin/dashboard' : '/client/dashboard', {
+      navigate(user.role === 'admin' ? '/admin/dashboard' : '/client/collection', {
         replace: true,
       })
     } catch (error) {

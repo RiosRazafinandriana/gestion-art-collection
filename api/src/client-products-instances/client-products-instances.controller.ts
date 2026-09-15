@@ -31,6 +31,7 @@ import {
   type InstanceImageUpload,
 } from './domain/instance-images.domain';
 import { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
+import { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
 import { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
 import { QueryClientCollectionDto } from './dto/retrieval/query-client-collection.dto';
@@ -43,6 +44,18 @@ export class ClientsProductsInstancesController {
   constructor(
     private readonly clientsProductsInstancesService: ClientsProductsInstancesService,
   ) {}
+
+  @Roles(Role.Client)
+  @Get('collection/groups')
+  async findClientCollectionGroups(
+    @Query() query: QueryClientCollectionDto,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<PaginatedClientCollectionGroupsDto> {
+    return this.clientsProductsInstancesService.findClientCollectionGroups(
+      user.userId,
+      query,
+    );
+  }
 
   @Roles(Role.Client)
   @Get('collection')

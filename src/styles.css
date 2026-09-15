@@ -2140,6 +2140,231 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   line-height: 1.6;
 }
 
+/* Client collection -------------------------------------------------------- */
+.client-sidebar__footer {
+  padding-bottom: 34px;
+}
+
+.client-collection-page {
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.client-catalogue-action {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 8px;
+}
+
+.client-catalogue-action__link {
+  display: grid;
+  width: 270px;
+  min-height: 49px;
+  grid-template-columns: 20px minmax(0, 1fr) 18px;
+  gap: 11px;
+  align-items: center;
+  padding: 0 16px;
+  border: 1px solid #b3731c;
+  border-radius: 5px;
+  color: #171007;
+  background: linear-gradient(135deg, #e2ae54, #bd8129);
+  box-shadow:
+    inset 0 1px rgba(255, 234, 184, .45),
+    0 9px 24px rgba(0, 0, 0, .26);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter .18s ease, border-color .18s ease;
+}
+
+.client-catalogue-action__link:hover {
+  border-color: #d39a43;
+  filter: brightness(1.08);
+}
+
+.client-catalogue-action__link:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+  filter: grayscale(.25);
+}
+
+.client-catalogue-action__link svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+}
+
+.client-catalogue-action__link svg:last-child {
+  justify-self: end;
+}
+
+.client-catalogue-action small {
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+.client-collection-toolbar {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) 230px;
+  gap: 18px;
+  align-items: center;
+  margin-top: 31px;
+  padding: 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 6px;
+  background: rgba(12, 13, 13, .72);
+}
+
+.client-collection-toolbar .admin-select-control {
+  min-height: 44px;
+}
+
+.client-collection-results {
+  margin-top: 15px;
+}
+
+.client-collection-summary {
+  min-height: 25px;
+  margin: 0 1px 12px;
+  color: #d8d1c8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.client-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 18px;
+}
+
+.client-collection-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  border-radius: 6px;
+  background: linear-gradient(145deg, rgba(13, 14, 14, .96), rgba(8, 9, 9, .96));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .16);
+}
+
+.client-collection-card__visual {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(184, 124, 37, .16);
+  background:
+    radial-gradient(circle at 50% 35%, rgba(139, 90, 25, .12), transparent 48%),
+    #090a0a;
+}
+
+.client-collection-card__visual img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.client-collection-card__image-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: rgba(214, 154, 43, .65);
+}
+
+.client-collection-card__image-fallback svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.2;
+}
+
+.client-collection-card__body {
+  padding: 14px 15px 16px;
+}
+
+.client-collection-card__body h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--admin-ivory);
+  font: 500 22px/1.12 'Cormorant Garamond', serif;
+}
+
+.client-collection-card__body h2 span {
+  color: var(--admin-gold);
+  white-space: nowrap;
+}
+
+.client-collection-card__body p {
+  margin: 7px 0 0;
+  color: var(--admin-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.client-collection-state {
+  display: grid;
+  min-height: 320px;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 36px;
+  border: 1px solid var(--admin-line);
+  border-radius: 6px;
+  color: var(--admin-muted);
+  background: rgba(11, 12, 12, .66);
+  text-align: center;
+}
+
+.client-collection-state > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--admin-gold);
+  stroke-width: 1.25;
+}
+
+.client-collection-state .client-collection-state__spinner {
+  animation: admin-spinner .8s linear infinite;
+}
+
+.client-collection-state h2 {
+  margin: 0;
+  color: var(--admin-ivory);
+  font: 500 23px/1.2 'Cormorant Garamond', serif;
+}
+
+.client-collection-state p {
+  max-width: 430px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.client-collection-state .admin-button {
+  margin-top: 7px;
+}
+
+.client-collection-footer {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto minmax(220px, 1fr);
+  gap: 25px;
+  align-items: center;
+  min-height: 66px;
+  margin-top: 16px;
+  padding: 13px 1px 0;
+  border-top: 1px solid rgba(184, 124, 37, .16);
+  color: #9f9891;
+  font-size: 12px;
+}
+
+.client-collection-footer > p {
+  margin: 0;
+}
+
 @keyframes admin-page-enter {
   from { opacity: 0; transform: translateY(5px); }
 }
@@ -2238,6 +2463,10 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
   .admin-table--status-orders {
     min-width: 1020px;
+  }
+
+  .client-collection-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
   }
 }
 
@@ -2453,6 +2682,46 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   .admin-pagination__button {
     min-height: 44px;
   }
+
+  .client-collection-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 22px;
+    padding: 12px;
+  }
+
+  .client-catalogue-action {
+    width: 100%;
+    justify-items: stretch;
+  }
+
+  .client-catalogue-action__link {
+    width: 100%;
+  }
+
+  .client-catalogue-action small {
+    text-align: center;
+  }
+
+  .client-collection-grid {
+    gap: 14px;
+  }
+
+  .client-collection-state {
+    min-height: 280px;
+    padding: 28px 18px;
+  }
+
+  .client-collection-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 14px 20px;
+  }
+
+  .client-collection-footer > p {
+    width: 100%;
+  }
 }
 
 @media (max-width: 320px) {
@@ -2484,6 +2753,10 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
     width: 100%;
     justify-content: space-between;
     margin-left: 0;
+  }
+
+  .client-collection-card__body h2 {
+    font-size: 21px;
   }
 }
 
@@ -2526,6 +2799,14 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   }
 
   .admin-select-control__listbox {
+    animation: none;
+  }
+
+  .client-catalogue-action__link {
+    transition: none;
+  }
+
+  .client-collection-state__spinner {
     animation: none;
   }
 }

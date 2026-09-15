@@ -30,6 +30,7 @@ import {
   InstancesStatus,
 } from './domain/instances.domain';
 import type { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
+import type { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import type { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
 import type { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
 import type { QueryClientCollectionDto } from './dto/retrieval/query-client-collection.dto';
@@ -100,6 +101,39 @@ export class ClientsProductsInstancesService {
       total: result.count,
       page,
       page_size,
+    };
+  }
+
+  async findClientCollectionGroups(
+    clientId: string,
+    query: QueryClientCollectionDto,
+  ): Promise<PaginatedClientCollectionGroupsDto> {
+    const { search, page, page_size, sort_by, sort_order } = query;
+    const result = await this.instancesRepository.findClientCollectionGroups(
+      clientId,
+      {
+        search,
+        page,
+        pageSize: page_size,
+        sortBy: sort_by,
+        sortOrder: sort_order,
+      },
+    );
+
+    return {
+      groups: result.data.map((group) => ({
+        product: {
+          id: group.product.id,
+          name: group.product.name,
+          imageUrl: group.product.image_url,
+        },
+        quantity: group.quantity,
+        latestAddedAt: group.latest_created_at,
+      })),
+      totalGroups: result.count,
+      totalItems: result.totalItems,
+      page,
+      pageSize: page_size,
     };
   }
 
