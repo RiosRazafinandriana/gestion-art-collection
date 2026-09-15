@@ -30,7 +30,9 @@ import {
   InstancesStatus,
 } from './domain/instances.domain';
 import type { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
+import type { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
 import type { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
+import type { QueryClientCollectionDto } from './dto/retrieval/query-client-collection.dto';
 import type { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
 
 export interface WebhookResult {
@@ -66,23 +68,39 @@ export class ClientsProductsInstancesService {
     private readonly imagesStorage: ClientProductInstanceImagesStorage,
   ) {}
 
-  async findClientCollection(clientId: string) {
-    const collection =
-      await this.instancesRepository.findClientCollection(clientId);
-    const storagePaths = collection.flatMap((instance) =>
+  async findClientCollection(
+    clientId: string,
+    query: QueryClientCollectionDto,
+  ): Promise<PaginatedClientCollectionDto> {
+    const { search, page, page_size, sort_by, sort_order } = query;
+    const result = await this.instancesRepository.findClientCollection(
+      clientId,
+      {
+        search,
+        page,
+        pageSize: page_size,
+        sortBy: sort_by,
+        sortOrder: sort_order,
+      },
+    );
+    const storagePaths = result.data.flatMap((instance) =>
       instance.images.map((image) => image.storage_path),
     );
-    const signedUrls =
-      await this.imagesStorage.createSignedUrls(storagePaths);
+    const signedUrls = await this.imagesStorage.createSignedUrls(storagePaths);
 
-    return collection.map((instance) => ({
-      ...instance,
-      images: instance.images.map((image) => ({
-        id: image.id,
-        url: this.getSignedUrl(signedUrls, image.storage_path),
-        created_at: image.created_at,
+    return {
+      collection: result.data.map((instance) => ({
+        ...instance,
+        images: instance.images.map((image) => ({
+          id: image.id,
+          url: this.getSignedUrl(signedUrls, image.storage_path),
+          created_at: image.created_at,
+        })),
       })),
-    }));
+      total: result.count,
+      page,
+      page_size,
+    };
   }
 
   async addImages(
@@ -119,9 +137,7 @@ export class ClientsProductsInstancesService {
 
     if (uploadResults.some((result) => result.status === 'rejected')) {
       await this.cleanupUploadedImages(uploadedPaths);
-      throw new InternalServerErrorException(
-        'Unable to upload images',
-      );
+      throw new InternalServerErrorException('Unable to upload images');
     }
 
     const storagePaths = preparedImages.map((image) => image.storagePath);
@@ -359,9 +375,9 @@ export class ClientsProductsInstancesService {
     if (
       mimetype === 'image/png' &&
       buffer.length >= 8 &&
-      buffer.subarray(0, 8).equals(
-        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      )
+      buffer
+        .subarray(0, 8)
+        .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
     ) {
       return 'png';
     }
@@ -385,9 +401,7 @@ export class ClientsProductsInstancesService {
     const signedUrl = signedUrls.get(storagePath);
 
     if (!signedUrl) {
-      throw new InternalServerErrorException(
-        'Signed image URL is unavailable',
-      );
+      throw new InternalServerErrorException('Signed image URL is unavailable');
     }
 
     return signedUrl;

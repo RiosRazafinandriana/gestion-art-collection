@@ -31,7 +31,9 @@ import {
   type InstanceImageUpload,
 } from './domain/instance-images.domain';
 import { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
+import { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
 import { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
+import { QueryClientCollectionDto } from './dto/retrieval/query-client-collection.dto';
 import { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
 import { UpdateInstanceStatusDto } from './dto/update-instance-status.dto';
 import { WebhookSecretGuard } from './guards/webhook-secret.guard';
@@ -44,9 +46,13 @@ export class ClientsProductsInstancesController {
 
   @Roles(Role.Client)
   @Get('collection')
-  async findClientCollection(@CurrentUser() user: AuthPrincipal) {
+  async findClientCollection(
+    @Query() query: QueryClientCollectionDto,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<PaginatedClientCollectionDto> {
     return this.clientsProductsInstancesService.findClientCollection(
       user.userId,
+      query,
     );
   }
 
