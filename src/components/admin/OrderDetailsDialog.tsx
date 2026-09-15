@@ -1,4 +1,5 @@
 import { Package } from 'lucide-react'
+import { formatAriary } from '../../formatters'
 import type { AdminOrderSummary, OrderStatus } from '../../types/order'
 import AdminDetailsDialog from './AdminDetailsDialog'
 
@@ -42,9 +43,13 @@ function OrderDetailsDialog({ order, onClose }: OrderDetailsDialogProps) {
       <section className="admin-details-section" aria-labelledby="order-product-title">
         <h3 id="order-product-title">Produit</h3>
         <dl className="admin-details-grid">
-          <div className="admin-details-field admin-details-field--wide">
+          <div className="admin-details-field">
             <dt>Nom du produit</dt>
             <dd>{order.product.name}</dd>
+          </div>
+          <div className="admin-details-field">
+            <dt>Prix</dt>
+            <dd>{formatAriary(order.product.price)}</dd>
           </div>
         </dl>
       </section>
@@ -66,17 +71,13 @@ function OrderDetailsDialog({ order, onClose }: OrderDetailsDialogProps) {
       <section className="admin-details-section" aria-labelledby="order-tracking-title">
         <h3 id="order-tracking-title">Suivi</h3>
         <dl className="admin-details-grid">
-          <div className="admin-details-field">
+          <div className="admin-details-field admin-details-field--wide">
             <dt>Date de commande</dt>
             <dd>
               <time dateTime={order.createdAt}>
                 {orderDateFormatter.format(new Date(order.createdAt))}
               </time>
             </dd>
-          </div>
-          <div className="admin-details-field">
-            <dt>Référence de la commande</dt>
-            <dd className="admin-details-field__reference">{order.id}</dd>
           </div>
         </dl>
       </section>

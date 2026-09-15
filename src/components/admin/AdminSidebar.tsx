@@ -1,13 +1,16 @@
 import {
   ChevronDown,
   LayoutDashboard,
+  LogOut,
   Settings,
   ShoppingBag,
   UsersRound,
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { useState } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 
 interface AdminSidebarProps {
   isOpen: boolean
@@ -59,6 +62,27 @@ function NavigationItemLink({ item, onNavigate }: { item: NavigationItem; onNavi
 }
 
 function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
+  const navigate = useNavigate()
+  const { signOut } = useAuth()
+  const [isSigningOut, setIsSigningOut] = useState(false)
+
+  const handleSignOut = async () => {
+    if (isSigningOut) {
+      return
+    }
+
+    setIsSigningOut(true)
+    onClose()
+
+    try {
+      await signOut()
+    } catch {
+      // signOut always clears the local session, including when revocation fails.
+    } finally {
+      navigate('/representative', { replace: true })
+    }
+  }
+
   return (
     <aside
       id="admin-sidebar"
@@ -103,6 +127,16 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         >
           <Settings aria-hidden="true" />
           <span>Paramètres</span>
+        </button>
+        <div className="admin-sidebar__footer-rule" aria-hidden="true" />
+        <button
+          className="admin-sidebar__link admin-sidebar__logout"
+          type="button"
+          onClick={() => void handleSignOut()}
+          disabled={isSigningOut}
+        >
+          <LogOut aria-hidden="true" />
+          <span>{isSigningOut ? 'Déconnexion…' : 'Se déconnecter'}</span>
         </button>
         <div className="admin-sidebar__footer-rule" aria-hidden="true" />
         <button

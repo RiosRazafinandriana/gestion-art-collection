@@ -1,10 +1,10 @@
-# Charte graphique Médusa — v0.1
+# Charte graphique Médusa — v0.2
 
 ## 1. Statut et périmètre
 
-Cette charte formalise l’identité visuelle établie dans le frontend Médusa. La v0.1 couvre les interfaces publiques, les parcours d’accès et d’inscription, l’écran « Demande reçue », ainsi que les interfaces métier Clients, demandes d’inscription et Commandes.
+Cette charte formalise l’identité visuelle établie dans le frontend Médusa. La v0.2 couvre les interfaces publiques, les parcours d’accès et d’inscription, l’écran « Demande reçue », les interfaces d’administration Clients et Commandes, ainsi que l’interface client « Ma collection ».
 
-Elle complète la v0 avec les variantes métier effectivement utilisées. Les appellations Admin Clients et Admin Commandes désignent ici les écrans d’administration ; le libellé visible de cet espace dans la barre latérale est « Représentant ».
+Elle complète la v0.1 avec le shell client, la grille de collection regroupée par produit et l’action de redirection vers le catalogue. Les appellations Admin Clients et Admin Commandes désignent ici les écrans d’administration ; le libellé visible de cet espace dans la barre latérale est « Représentant ». Le libellé « Client » identifie l’espace de consultation de la collection.
 
 Elle fixe :
 
@@ -14,10 +14,11 @@ Elle fixe :
 - le style iconographique ;
 - le traitement des images, cadres, cartes, champs et actions principales ;
 - les principes de composition, de mouvement et d’adaptation responsive déjà éprouvés ;
-- les conventions de shell applicatif, de navigation, de filtrage et de présentation des données pour l’administration ;
+- les conventions de shell applicatif, de navigation, de filtrage et de présentation des données pour les interfaces métier ;
 - les badges de statut, modales de décision, messages de résultat et états fonctionnels existants.
+- les conventions de la collection client : action catalogue, regroupement par produit, grille, cartes et pagination.
 
-Les conventions métier définies dans cette version s’appliquent aux écrans décrits en section 14. Les variantes absentes de ces écrans restent hors périmètre, conformément à la section 15. Les valeurs d’implémentation documentées ne constituent pas une certification du rendu ou de l’accessibilité : les exigences de lisibilité, de focus et d’interaction restent à vérifier dans le navigateur.
+Les conventions métier définies dans cette version s’appliquent aux écrans décrits en sections 14 et 15. Les variantes absentes de ces écrans restent hors périmètre, conformément à la section 16. Les valeurs d’implémentation documentées ne constituent pas une certification du rendu ou de l’accessibilité : les exigences de lisibilité, de focus et d’interaction restent à vérifier dans le navigateur.
 
 ## 2. Territoire de marque
 
@@ -90,16 +91,16 @@ Ces couleurs restent ponctuelles et s’accompagnent d’un libellé explicite. 
 
 Une confirmation de réussite peut être verte même après un refus ou une annulation : elle indique que l’opération a abouti. Le libellé doit nommer son résultat sans ambiguïté. Les boutons de modale peuvent utiliser un dégradé rouge ou vert ; les grandes surfaces de page restent sombres.
 
-### 3.5 Surfaces et textes de l’administration
+### 3.5 Surfaces et textes des interfaces métier
 
 | Rôle | Valeur | Usage |
 | --- | --- | --- |
-| Fond administratif | `#060707` | Fond général du shell métier |
+| Fond métier | `#060707` | Fond général du shell métier |
 | Surface sombre | `#0B0C0C` | Référence de surface, notamment des modales |
 | Ivoire administratif | `#EEE6DA` | Texte principal métier |
 | Texte secondaire administratif | `#A9A19A` | Descriptions et informations secondaires |
 
-Les panneaux et la barre latérale peuvent employer des dégradés de noirs neutres et des voiles bronze discrets. Ces variantes prolongent la palette publique sans imposer son fond photographique aux interfaces denses.
+Les panneaux et la barre latérale peuvent employer des dégradés de noirs neutres et des voiles bronze discrets. Ces variantes prolongent la palette publique sans imposer son fond photographique aux interfaces métier.
 
 ## 4. Typographie
 
@@ -160,7 +161,7 @@ Règles d’usage :
 - conserver son rendu net et éviter les effets additionnels, hors ombre portée sombre et discrète déjà utilisée ;
 - fournir le texte alternatif `Médusa` lorsqu’il est présenté comme une image informative.
 
-Dans le shell d’administration, le logo officiel reste inchangé. Le libellé de contexte « Représentant » est un élément textuel séparé, placé sous le logo ; il ne doit être ni intégré au fichier image, ni présenté comme une variante recomposée du logo. Sa fonction est d’indiquer l’espace courant, pas de modifier la marque.
+Dans le shell métier, le logo officiel reste inchangé. Le libellé de contexte « Représentant » ou « Client » est un élément textuel séparé, placé sous le logo ; il ne doit être ni intégré au fichier image, ni présenté comme une variante recomposée du logo. Sa fonction est d’indiquer l’espace courant, pas de modifier la marque.
 
 Les largeurs publiques de référence se situent entre `285 px` et `330 px`, avec `300 px` dans les formulaires de connexion et d’inscription. Dans la barre latérale métier, le logo utilise `min(190px, 100%)`. Ces dimensions décrivent les compositions actuelles ; la zone de protection, la taille minimale officielle et les variantes monochromes ne sont pas encore définies.
 
@@ -311,7 +312,7 @@ Les animations restent courtes, discrètes et fonctionnelles :
 
 La préférence système `prefers-reduced-motion` doit être respectée. Dans l’administration, les animations de page, de modale et de rotation sont supprimées, ainsi que les transitions des principaux contrôles. Le texte de chargement reste disponible lorsque l’icône est statique. Les animations décoratives continues sont exclues.
 
-Tous les éléments interactifs doivent conserver un focus clavier visible. Dans l’administration, les boutons, liens, champs et sélecteurs utilisent un contour doré `#D69A2B` de `2 px`, décalé de `3 px`. Les résumés de tableau et messages d’erreur recevant le focus reprennent ce contour. Le traitement commun des boutons et liens publics reste à préciser ; leur focus natif ne doit pas être supprimé sans remplacement visible.
+Tous les éléments interactifs doivent conserver un focus clavier visible. Dans les interfaces métier, les boutons, liens, champs et sélecteurs utilisent un contour doré `#D69A2B` de `2 px`, décalé de `3 px`. Les résumés de données et messages d’erreur recevant le focus reprennent ce contour. Le traitement commun des boutons et liens publics reste à préciser ; leur focus natif ne doit pas être supprimé sans remplacement visible.
 
 ## 12. Ton éditorial
 
@@ -338,9 +339,9 @@ Les messages fonctionnels doivent rester plus clairs que décoratifs, notamment 
 - Donner aux modales un titre accessible, une description, un focus initial pertinent et un point de retour à leur fermeture.
 - Vérifier les textes de petite taille et les contrastes avant toute généralisation à de nouveaux écrans.
 
-## 14. Interfaces métier — Clients et Commandes
+## 14. Interfaces métier communes et administration
 
-Les écrans Clients, demandes d’inscription et Commandes constituent les références pour les interfaces métier denses. Ils prolongent l’identité Médusa avec une composition plus fonctionnelle : la hiérarchie, la lisibilité et la vitesse de lecture priment sur l’ornement.
+Les écrans d’administration Clients, demandes d’inscription et Commandes, ainsi que la collection client, constituent les références pour les interfaces métier. Ils prolongent l’identité Médusa avec une composition plus fonctionnelle : la hiérarchie, la lisibilité et la vitesse de lecture priment sur l’ornement.
 
 ### 14.1 Shell applicatif et navigation
 
@@ -349,17 +350,20 @@ Sur grand écran, le shell repose sur deux zones :
 - une barre latérale de `254 px`, sur toute la hauteur utile ;
 - une zone de contenu fluide, avec `min-width: 0` afin de permettre le redimensionnement et le défilement interne des données.
 
-La barre latérale emploie un fond noir neutre, des accents bronze et un séparateur métier fin. Elle réunit le logo officiel et son libellé « Représentant » séparé, la navigation principale, les réglages puis la zone de profil. L’entrée active associe une surface bronze discrète, un accent doré et un contraste de texte renforcé ; l’état courant ne repose donc pas sur la couleur seule.
+La barre latérale emploie un fond noir neutre, des accents bronze et un séparateur métier fin. Elle réunit le logo officiel, un libellé de contexte séparé, la navigation principale et une zone de pied. Le contexte est nommé « Représentant » dans l’administration et « Client » dans l’espace collection ; il ne constitue pas une variante du logo. L’entrée active associe une surface bronze discrète, un accent doré et un contraste de texte renforcé ; l’état courant ne repose donc pas sur la couleur seule.
+
+La barre latérale du représentant ajoute les réglages et une zone de profil. La barre latérale client présente « Ma collection » et « Mes commandes », puis la déconnexion en pied. Une destination client non implémentée conserve sa place et suit le traitement des destinations indisponibles décrit ci-dessous.
 
 Les contrôles de navigation utilisent des icônes Lucide accompagnées d’un libellé. Les destinations disponibles sont des liens exposant la page courante. Les destinations non disponibles restent des boutons avec `aria-disabled="true"`, sans action, mais accessibles au clavier et dotés d’un focus visible.
 
 ### 14.2 Composition, surfaces et densité
 
-Le contenu commence par un en-tête avec titre et description, puis les onglets. L’en-tête actuel ne comporte pas de sélecteur de période. La suite dépend de la vue :
+Le contenu commence par un en-tête avec titre et description. Il peut recevoir une action principale contextualisée, alignée à droite sur grand écran et empilée sous le texte à `700 px` et moins. L’en-tête ne comporte pas de sélecteur de période. La suite dépend de la vue :
 
 - tous les clients : filtres, puis tableau ;
 - demandes d’inscription : bandeau lorsque le total est connu, éventuel message d’erreur, puis tableau, sans barre de filtres ;
 - commandes : filtres, éventuel bandeau associé au statut, messages de résultat éventuels, puis tableau.
+- collection client : recherche et tri, résumé, grille de produits regroupés, puis pagination.
 
 Cette structure autorise l’omission des blocs inutiles. Un bandeau informatif ne doit pas être ajouté uniquement pour reproduire une autre page.
 
@@ -412,7 +416,7 @@ Le résumé des résultats se situe au-dessus des données ; le pied du tableau 
 
 ### 14.6 Responsive
 
-Les seuils de référence de l’administration sont `1100 px`, `700 px` et `320 px` :
+Les seuils de référence des interfaces métier sont `1100 px`, `700 px` et `320 px` :
 
 - au-dessus de `1100 px`, la barre latérale de `254 px` reste visible et le contenu est fluide ;
 - à `1100 px` et moins, la barre latérale devient un tiroir superposé de largeur `min(310px, calc(100vw - 52px))`, avec un bouton d’ouverture clairement nommé, un contrôle de fermeture et un voile de fond ;
@@ -469,7 +473,7 @@ Une modale de consultation utilise la sémantique `dialog`, contrairement aux co
 
 ### 14.10 Chargement, absence de données et messages de résultat
 
-Les tableaux réservent une zone centrée d’au moins `260 px` de hauteur aux états de chargement, d’erreur ou d’absence de données. Elle associe une icône dorée de `34 px`, un titre en Cormorant Garamond `23 px` et une explication en Manrope `12 px`, avec un interligne de `1.6`.
+Les tableaux et grilles réservent une zone centrée d’au moins `260 px` de hauteur aux états de chargement, d’erreur ou d’absence de données. Elle associe une icône dorée de `34 px`, un titre en Cormorant Garamond `23 px` et une explication en Manrope `12 px`, avec un interligne de `1.6`.
 
 - **Chargement** : libellé explicite et icône de chargement, animée lorsque cette variante est utilisée ; le panneau expose `aria-busy` et son résumé annonce l’état.
 - **Aucune donnée ou aucun résultat** : titre et explication adaptés au contexte de la liste ; ne pas présenter cet état comme une erreur.
@@ -479,42 +483,113 @@ Les tableaux réservent une zone centrée d’au moins `260 px` de hauteur aux �
 
 Les actions de ligne en cours remplacent leur icône par un indicateur de traitement et adaptent leur libellé, par exemple « Validation… » ou « Finalisation… ». La mise à jour d’une liste doit préserver un point de focus cohérent, notamment lorsqu’une ligne change d’onglet ou disparaît. Ces états ne définissent pas encore de squelette de chargement, de notification flottante ou de chargement progressif.
 
-## 15. Éléments non figés en v0.1
+## 15. Interface client — Ma collection
+
+La page « Ma collection » est la référence pour la consultation d’un ensemble de produits sous forme de grille. Elle réutilise le shell métier et privilégie une lecture visuelle des produits. Son contenu ne reprend ni les onglets ni la densité tabulaire de l’administration lorsqu’ils ne répondent pas à son usage.
+
+### 15.1 En-tête et action catalogue
+
+L’en-tête associe le titre « Ma collection », une description courte et une action externe vers le catalogue Médusa. Sur grand écran, le texte occupe l’espace disponible et l’action est alignée à droite. Sous `700 px`, les deux blocs s’empilent et l’action occupe toute la largeur.
+
+L’action catalogue constitue une variante d’action principale propre à l’en-tête métier :
+
+- une largeur de référence de `270 px` et une hauteur minimale de `49 px` sur grand écran ;
+- une bordure `#B3731C`, un rayon de `5 px` et un dégradé doré de `#E2AE54` vers `#BD8129` ;
+- un texte sombre `#171007` en Manrope `12 px` ;
+- une icône `Plus` à gauche et une icône `ExternalLink` à droite, en Lucide `18 px` avec un trait de `1.5` ;
+- une mention secondaire « Vous serez redirigé vers le catalogue Médusa » en Manrope `10 px` et dans la couleur de texte secondaire métier ;
+- une redirection dans l’onglet courant vers l’URL configurée ;
+- un état désactivé, lisible mais atténué, lorsque l’URL est absente ou invalide.
+
+Le survol renforce légèrement la luminosité et la bordure sans déplacer le contrôle. Le focus suit le traitement doré des contrôles métier. Cette variante n’est pas une nouvelle règle pour toutes les actions principales du produit.
+
+### 15.2 Recherche et tri
+
+La barre d’outils utilise une surface sombre, une bordure métier et un rayon de `6 px`. Elle contient :
+
+- une recherche par nom de produit, occupant l’espace disponible ;
+- un tri chronologique de largeur stable proposant « Ajoutés récemment » et « Ajoutés anciennement » ;
+- des contrôles d’une hauteur minimale de `44 px` ;
+- un espacement de `18 px` sur grand écran, ramené à `12 px` lorsque les contrôles s’empilent sous `700 px`.
+
+Le champ de recherche possède un label accessible même lorsque celui-ci est visuellement masqué. Sa saisie peut être temporisée avant actualisation de la liste. Le tri reprend le sélecteur métier commun décrit en section 14.4. La vue ne comporte pas de filtre de période.
+
+### 15.3 Grille et cartes regroupées
+
+La collection regroupe les éléments appartenant au même produit. Une carte représente un produit et non une instance individuelle. Sa quantité est intégrée au titre sous la forme « Nom du produit ×3 » ; le nombre ne doit pas être présenté comme un compteur d’images.
+
+La grille utilise des colonnes fluides de largeur minimale `250 px` et un espacement de `18 px`. À `1100 px` et moins, la largeur minimale passe à `230 px`. Sous `700 px`, l’espacement passe à `14 px` ; la grille réduit naturellement son nombre de colonnes jusqu’à une seule lorsque l’espace l’exige.
+
+La carte de regroupement suit ces règles :
+
+- une bordure `rgba(184, 124, 37, 0.22)`, un rayon de `6 px` et une ombre noire discrète ;
+- une surface en dégradé de noirs neutres ;
+- un visuel au ratio `4:3`, séparé du contenu par une bordure bronze atténuée ;
+- l’image de référence du produit, issue de `product.imageUrl`, rendue avec `object-fit: cover` ;
+- lorsque cette image est absente ou ne peut pas être chargée, un fond sombre avec une icône `ImageOff` dorée atténuée ;
+- un titre en Cormorant Garamond `22 px`, ivoire, avec la quantité en or ;
+- la date du dernier ajout en Manrope `11 px` et dans la couleur secondaire.
+
+L’image est décorative lorsque le nom du produit est déjà fourni par le titre adjacent. Dans la version actuelle, la carte n’est pas interactive. Aucun état de survol suggérant une ouverture ne doit être ajouté avant l’implémentation de la consultation des instances individuelles.
+
+### 15.4 Résumé, états et pagination
+
+Un résumé placé avant la grille annonce le nombre d’éléments et le nombre de types de produits. Il est mis à jour avec une région dynamique non interruptive. Pendant un chargement ou une erreur, son libellé décrit l’état en cours au lieu d’annoncer des totaux périmés.
+
+Les états de chargement, d’erreur, de collection vide et de recherche sans résultat suivent la section 14.10. La zone de la collection utilise une hauteur minimale de `320 px`, ramenée à `280 px` sous `700 px`. L’erreur propose une action « Réessayer » ; une absence de données n’est pas présentée comme une erreur.
+
+Le pied de grille comprend :
+
+- la plage de types de produits affichée ;
+- une pagination avec contrôles précédent et suivant nommés ;
+- la page courante indiquée visuellement et avec `aria-current="page"` ;
+- un sélecteur « Produits par page » ouvrant sa liste vers le haut.
+
+Sur grand écran, ces trois zones sont alignées sur une grille horizontale. Sous `700 px`, le pied revient sur plusieurs lignes, le résumé occupe toute la largeur et les contrôles conservent une cible minimale de `44 px`.
+
+### 15.5 Éléments différés de la collection
+
+La consultation des instances d’un groupe, les images personnalisées, le renommage, l’ajout et la suppression d’images ne sont pas définis par cette version. Ils ne doivent pas être déduits visuellement de la carte de regroupement actuelle.
+
+## 16. Éléments non figés en v0.2
 
 Les éléments suivants nécessitent encore des écrans métier représentatifs avant d’être intégrés à la charte :
 
 - graphiques, indicateurs agrégés et tableaux de bord analytiques ;
-- pages de fiche détaillée et formulaires métier complexes ;
+- pages de fiche détaillée, consultation des instances d’un produit et formulaires métier complexes ;
 - modales autres que les confirmations, résultats et consultations décrits en section 14.9, notifications temporaires flottantes, infobulles et panneaux de détail latéraux ;
 - badges de statut autres que les compteurs, statuts clients et statuts commandes documentés ;
 - squelettes de chargement, chargement progressif des données et pages d’erreur système globales hors états de session décrits ;
-- variantes de boutons autres que les actions publiques, actions compactes et boutons de modale documentés ;
+- variantes de boutons autres que les actions publiques, l’action catalogue, les actions compactes et les boutons de modale documentés ;
 - échelle complète des espacements, rayons, ombres et niveaux d’élévation ;
-- règles officielles de protection et véritables variantes du logo, le libellé « Représentant » n’étant pas une variante ;
+- règles officielles de protection et véritables variantes du logo, les libellés « Représentant » et « Client » n’étant pas des variantes ;
 - traitement graphique commun du focus des boutons et liens publics.
 
-Ces éléments ne doivent pas être déduits automatiquement des écrans existants. Leur conception devra prolonger les fondations de cette charte tout en privilégiant la lisibilité et l’efficacité des usages métier. Le tableau de bord client, actuellement sans contenu métier, ne constitue pas encore une référence visuelle.
+Ces éléments ne doivent pas être déduits automatiquement des écrans existants. Leur conception devra prolonger les fondations de cette charte tout en privilégiant la lisibilité et l’efficacité des usages métier. La page client « Mes commandes », encore indisponible, ne constitue pas une référence visuelle.
 
-## 16. Références d’implémentation
+## 17. Références d’implémentation
 
-Les écrans de référence de la v0.1 sont :
+Les écrans de référence de la v0.2 sont :
 
 - [`PortalChooserPage`](../src/pages/PortalChooserPage.tsx) ;
 - [`LoginPage`](../src/pages/LoginPage.tsx) ;
 - [`RegisterPage`](../src/pages/RegisterPage.tsx) ;
 - [`AccountPendingScreen`](../src/components/auth/AccountPendingScreen.tsx), pour l’attente de validation d’inscription ;
 - [`AdminPage`](../src/pages/AdminPage.tsx), pour les clients et les demandes d’inscription ;
-- [`AdminOrdersPage`](../src/pages/AdminOrdersPage.tsx), pour les commandes.
+- [`AdminOrdersPage`](../src/pages/AdminOrdersPage.tsx), pour les commandes ;
+- [`ClientPage`](../src/pages/ClientPage.tsx), pour la collection client regroupée par produit.
 
 Les composants métier de référence sont :
 
-- [`AdminLayout`](../src/components/admin/AdminLayout.tsx), [`AdminSidebar`](../src/components/admin/AdminSidebar.tsx) et [`AdminPageHeader`](../src/components/admin/AdminPageHeader.tsx), pour le shell et l’en-tête ;
+- [`BusinessLayout`](../src/components/business/BusinessLayout.tsx), [`AdminLayout`](../src/components/admin/AdminLayout.tsx), [`ClientLayout`](../src/components/client/ClientLayout.tsx), [`AdminSidebar`](../src/components/admin/AdminSidebar.tsx), [`ClientSidebar`](../src/components/client/ClientSidebar.tsx) et [`AdminPageHeader`](../src/components/admin/AdminPageHeader.tsx), pour le shell et l’en-tête ;
+- [`BusinessSelect`](../src/components/business/BusinessSelect.tsx), pour les sélecteurs métier partagés ;
 - [`ClientTabs`](../src/components/admin/ClientTabs.tsx) et [`OrderTabs`](../src/components/admin/OrderTabs.tsx), pour les onglets et compteurs ;
 - [`AllClientsFilters`](../src/components/admin/AllClientsFilters.tsx) et [`OrdersFilters`](../src/components/admin/OrdersFilters.tsx), pour les filtres ;
 - [`PendingRequestsNotice`](../src/components/admin/PendingRequestsNotice.tsx), [`PendingOrdersNotice`](../src/components/admin/PendingOrdersNotice.tsx) et [`InProgressOrdersNotice`](../src/components/admin/InProgressOrdersNotice.tsx), pour les bandeaux ;
 - [`AllClientsTable`](../src/components/admin/AllClientsTable.tsx), [`RegistrationRequestsTable`](../src/components/admin/RegistrationRequestsTable.tsx) et [`OrdersTable`](../src/components/admin/OrdersTable.tsx), pour les données, badges, actions et états de tableau ;
 - [`AdminDecisionDialog`](../src/components/admin/AdminDecisionDialog.tsx) et [`OrderTransitionDialog`](../src/components/admin/OrderTransitionDialog.tsx), pour les modales ;
-- [`AllOrdersPanel`](../src/components/admin/AllOrdersPanel.tsx), pour la composition des commandes et les messages de résultat.
+- [`AllOrdersPanel`](../src/components/admin/AllOrdersPanel.tsx), pour la composition des commandes et les messages de résultat ;
+- [`CatalogueAction`](../src/components/client/CatalogueAction.tsx), [`CollectionToolbar`](../src/components/client/CollectionToolbar.tsx) et [`CollectionResults`](../src/components/client/CollectionResults.tsx), pour la collection client.
 
 Les états de session sont représentés dans [`RequireRole`](../src/auth/RequireRole.tsx). La présence d’un style CSS ou d’un composant non utilisé ne suffit pas à en faire une référence visuelle.
 

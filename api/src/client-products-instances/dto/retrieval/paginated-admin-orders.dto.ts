@@ -10,6 +10,7 @@ export class AdminOrderClientDto {
 export class AdminOrderProductDto {
   id!: string;
   name!: string;
+  price!: number;
 }
 
 export class AdminOrderDto {

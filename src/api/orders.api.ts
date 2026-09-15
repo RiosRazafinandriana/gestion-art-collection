@@ -92,13 +92,13 @@ function validateOrderProduct(value: unknown): OrderProductSummary {
     throw new InvalidOrdersResponseError()
   }
 
-  const { id, name } = value
+  const { id, name, price } = value
 
-  if (!isNonEmptyString(id) || !isNonEmptyString(name)) {
+  if (!isNonEmptyString(id) || !isNonEmptyString(name) || !isIntegerAtLeast(price, 0)) {
     throw new InvalidOrdersResponseError()
   }
 
-  return { id, name }
+  return { id, name, price }
 }
 
 function validateOrder(value: unknown): AdminOrderSummary {
@@ -236,7 +236,7 @@ export async function getAdminOrders(options: GetAdminOrdersOptions): Promise<Or
     query.set('sort_order', options.sortOrder)
   }
 
-  const response = await apiRequest<unknown>(`/instances-product?${query.toString()}`, {
+  const response = await apiRequest<unknown>(`/instances-product/orders?${query.toString()}`, {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${options.accessToken}`,

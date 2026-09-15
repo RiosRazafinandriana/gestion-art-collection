@@ -12,6 +12,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import type { AdminOrderDecisionStatus } from '../../api/orders.api'
+import { formatAriary } from '../../formatters'
 import type { AdminOrderSummary, OrderStatus } from '../../types/order'
 import AdminSelect, { ADMIN_PAGE_SIZE_OPTIONS } from './AdminSelect'
 import AdminSortTooltip, { getNextDateSortLabel } from './AdminSortTooltip'
@@ -243,6 +244,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
               <tr>
                 <th scope="col">Client</th>
                 <th scope="col">Produit</th>
+                <th className="admin-table__price-heading" scope="col">Prix</th>
                 <th scope="col" aria-sort={sortDirection}>
                   <AdminSortTooltip label={getNextDateSortLabel(sortDirection)}>
                     {(tooltipId) => (
@@ -286,6 +288,9 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                       <span className="admin-table__product" title={order.product.name}>
                         {order.product.name}
                       </span>
+                    </td>
+                    <td className="admin-table__price-cell">
+                      <span className="admin-table__price">{formatAriary(order.product.price)}</span>
                     </td>
                     <td>
                       <time className="admin-table__date" dateTime={order.createdAt}>

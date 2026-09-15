@@ -12,6 +12,10 @@ import {
   AdminOrdersSortBy,
   AdminOrdersSortOrder,
 } from './dto/retrieval/query-admin-orders.dto';
+import {
+  ClientCollectionSortBy,
+  ClientCollectionSortOrder,
+} from './dto/retrieval/query-client-collection.dto';
 
 const UNIQUE_VIOLATION_CODE = '23505';
 
@@ -31,6 +35,55 @@ export interface InstanceRecord {
   status: InstancesStatus;
 }
 
+export interface InstanceImageRecord {
+  id: string;
+  storage_path: string;
+  created_at: string;
+}
+
+export interface ClientCollectionRecord {
+  id: string;
+  custom_name: string | null;
+  status: InstancesStatus;
+  created_at: string;
+  product: {
+    id: string;
+    name: string;
+    price: number;
+    image_url: string | null;
+  };
+  images: InstanceImageRecord[];
+}
+
+export interface ClientCollectionResult {
+  data: ClientCollectionRecord[];
+  count: number;
+}
+
+export interface ClientCollectionGroupRecord {
+  product: {
+    id: string;
+    name: string;
+    image_url: string | null;
+  };
+  quantity: number;
+  latest_created_at: string;
+}
+
+export interface ClientCollectionGroupsResult {
+  data: ClientCollectionGroupRecord[];
+  count: number;
+  totalItems: number;
+}
+
+export interface FindClientCollectionOptions {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: ClientCollectionSortBy;
+  sortOrder?: ClientCollectionSortOrder;
+}
+
 export interface AdminOrderRecord {
   id: string;
   status: InstancesStatus;
@@ -44,6 +97,7 @@ export interface AdminOrderRecord {
   product: {
     id: string;
     name: string;
+    price: number;
   };
 }
 
@@ -83,7 +137,8 @@ const ADMIN_ORDER_SELECTION = `
   ),
   product:medusa_collection_products!inner(
     id,
-    name
+    name,
+    price
   )
 `;
 
@@ -96,12 +151,296 @@ const ADMIN_ORDER_COUNT_SELECTION = `
   )
 `;
 
+const CLIENT_COLLECTION_SELECTION = `
+  id,
+  custom_name,
+  status,
+  created_at,
+  product:medusa_collection_products!inner(
+    id,
+    name,
+    price,
+    image_url
+  ),
+  product_search:medusa_collection_products(),
+  images:medusa_collection_client_product_instance_images(
+    id,
+    storage_path,
+    created_at
+  )
+`;
+
+const CLIENT_COLLECTION_COUNT_SELECTION = `
+  id,
+  product_search:medusa_collection_products()
+`;
+
+const CLIENT_COLLECTION_GROUP_SELECTION = `
+  id,
+  created_at,
+  product:medusa_collection_products!inner(
+    id,
+    name,
+    image_url
+  )
+`;
+
+interface ClientCollectionGroupSourceRecord {
+  id: string;
+  created_at: string;
+  product: {
+    id: string;
+    name: string;
+    image_url: string | null;
+  };
+}
+
+const CLIENT_COLLECTION_GROUP_BATCH_SIZE = 1000;
+
 @Injectable()
 export class ClientsProductsInstancesRepository {
   constructor(
     @Inject(SUPABASE_CLIENT)
     private readonly supabase: SupabaseClient,
   ) {}
+
+  async findClientCollection(
+    clientId: string,
+    options: FindClientCollectionOptions,
+  ): Promise<ClientCollectionResult> {
+    const page = options.page ?? 1;
+    const pageSize = options.pageSize ?? 20;
+    const sortBy = options.sortBy ?? ClientCollectionSortBy.CreatedAt;
+    const ascending =
+      (options.sortOrder ?? ClientCollectionSortOrder.Descending) ===
+      ClientCollectionSortOrder.Ascending;
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    let query = this.createFilteredClientCollectionQuery(
+      CLIENT_COLLECTION_SELECTION,
+      { count: 'exact' },
+      clientId,
+      options.search,
+    );
+
+    if (sortBy === ClientCollectionSortBy.CreatedAt) {
+      query = query
+        .order('created_at', { ascending })
+        .order('id', { ascending });
+    }
+
+    const { data, error, count } = await query.range(from, to);
+
+    if (error) {
+      if (error.code === 'PGRST103') {
+        const count = await this.countFilteredClientCollection(
+          clientId,
+          options.search,
+        );
+
+        return { data: [], count };
+      }
+
+      throw new InternalServerErrorException('Unable to retrieve collection');
+    }
+
+    return {
+      data: (data ?? []) as unknown as ClientCollectionRecord[],
+      count: count ?? 0,
+    };
+  }
+
+  async findClientCollectionGroups(
+    clientId: string,
+    options: FindClientCollectionOptions,
+  ): Promise<ClientCollectionGroupsResult> {
+    const page = options.page ?? 1;
+    const pageSize = options.pageSize ?? 20;
+    const sortOrder =
+      options.sortOrder ?? ClientCollectionSortOrder.Descending;
+    const totalItems = await this.countClientCollectionGroupItems(
+      clientId,
+      options.search,
+    );
+    const batchCount = Math.ceil(
+      totalItems / CLIENT_COLLECTION_GROUP_BATCH_SIZE,
+    );
+    const batchResults = await Promise.all(
+      Array.from({ length: batchCount }, (_value, index) =>
+        this.findClientCollectionGroupBatch(
+          clientId,
+          options.search,
+          index * CLIENT_COLLECTION_GROUP_BATCH_SIZE,
+          (index + 1) * CLIENT_COLLECTION_GROUP_BATCH_SIZE - 1,
+        ),
+      ),
+    );
+    const groupedProducts = new Map<string, ClientCollectionGroupRecord>();
+
+    for (const instance of batchResults.flat()) {
+      const currentGroup = groupedProducts.get(instance.product.id);
+
+      if (!currentGroup) {
+        groupedProducts.set(instance.product.id, {
+          product: instance.product,
+          quantity: 1,
+          latest_created_at: instance.created_at,
+        });
+        continue;
+      }
+
+      currentGroup.quantity += 1;
+
+      if (instance.created_at > currentGroup.latest_created_at) {
+        currentGroup.latest_created_at = instance.created_at;
+      }
+    }
+
+    const groups = [...groupedProducts.values()].sort((left, right) => {
+      const dateComparison = left.latest_created_at.localeCompare(
+        right.latest_created_at,
+      );
+      const directionalDateComparison =
+        sortOrder === ClientCollectionSortOrder.Ascending
+          ? dateComparison
+          : -dateComparison;
+
+      return (
+        directionalDateComparison ||
+        left.product.id.localeCompare(right.product.id)
+      );
+    });
+    const from = (page - 1) * pageSize;
+
+    return {
+      data: groups.slice(from, from + pageSize),
+      count: groups.length,
+      totalItems,
+    };
+  }
+
+  private async countClientCollectionGroupItems(
+    clientId: string,
+    search?: string,
+  ): Promise<number> {
+    let query = this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select('id, product:medusa_collection_products!inner(name)', {
+        count: 'exact',
+        head: true,
+      })
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE);
+
+    if (search) {
+      query = query.ilike('product.name', `%${search}%`);
+    }
+
+    const { count, error } = await query;
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to count collection groups',
+      );
+    }
+
+    return count ?? 0;
+  }
+
+  private async findClientCollectionGroupBatch(
+    clientId: string,
+    search: string | undefined,
+    from: number,
+    to: number,
+  ): Promise<ClientCollectionGroupSourceRecord[]> {
+    let query = this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select(CLIENT_COLLECTION_GROUP_SELECTION)
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE);
+
+    if (search) {
+      query = query.ilike('product.name', `%${search}%`);
+    }
+
+    const { data, error } = await query
+      .order('id', { ascending: true })
+      .range(from, to);
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to retrieve collection groups',
+      );
+    }
+
+    return (data ?? []) as unknown as ClientCollectionGroupSourceRecord[];
+  }
+
+  private createFilteredClientCollectionQuery(
+    selection: string,
+    selectOptions: { count: 'exact'; head?: boolean },
+    clientId: string,
+    search?: string,
+  ) {
+    let query = this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select(selection, selectOptions)
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE);
+
+    if (search) {
+      const term = `%${search}%`;
+      const escapedTerm = term.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+
+      query = query
+        .ilike('product_search.name', term)
+        .or(
+          `custom_name.ilike."${escapedTerm}",and(custom_name.is.null,product_search.not.is.null)`
+        );
+    }
+
+    return query;
+  }
+
+  private async countFilteredClientCollection(
+    clientId: string,
+    search?: string,
+  ): Promise<number> {
+    const { count, error } = await this.createFilteredClientCollectionQuery(
+      CLIENT_COLLECTION_COUNT_SELECTION,
+      { count: 'exact', head: true },
+      clientId,
+      search,
+    );
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to count collection');
+    }
+
+    return count ?? 0;
+  }
+
+  async insertImages(
+    instanceId: string,
+    storagePaths: string[],
+  ): Promise<InstanceImageRecord[]> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance_images')
+      .insert(
+        storagePaths.map((storagePath) => ({
+          instance_id: instanceId,
+          storage_path: storagePath,
+        })),
+      )
+      .select('id, storage_path, created_at');
+
+    if (error || data?.length !== storagePaths.length) {
+      throw new InternalServerErrorException('Unable to save images');
+    }
+
+    return data as InstanceImageRecord[];
+  }
 
   async findAdminOrders(
     options: FindAdminOrdersOptions,

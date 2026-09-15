@@ -69,12 +69,36 @@ CREATE TABLE medusa_collection_client_product_instance (
     source_record_id UUID NOT NULL,
     source_line_index INTEGER NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    custom_name VARCHAR(255),
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ,
     CONSTRAINT medusa_collection_client_product_instance_status_check CHECK (status IN ('pending', 'in_progress', 'active', 'inactive')),
     CONSTRAINT medusa_collection_client_product_instance_source_index_check CHECK (source_line_index >= 0),
-    CONSTRAINT medusa_collection_client_product_instance_source_unique UNIQUE (source_record_id, source_line_index)
+    CONSTRAINT medusa_collection_client_product_instance_source_unique UNIQUE (source_record_id, source_line_index),
+    CONSTRAINT medusa_collection_client_product_instance_custom_name_check
+    CHECK (
+      custom_name IS NULL
+      OR (
+        custom_name = BTRIM(custom_name)
+        AND custom_name <> ''
+      )
+    )
 );
+
+CREATE TABLE medusa_collection_client_product_instance_images (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    instance_id UUID NOT NULL REFERENCES medusa_collection_client_product_instance(id) ON DELETE CASCADE,
+    storage_path TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT medusa_collection_client_product_instance_images_storage_path_unique UNIQUE (storage_path)
+);
+
+-- ===========================================================================
+-- INDEXES
+-- ===========================================================================
+
+CREATE INDEX medusa_collection_client_product_instance_images_instance_id_idx
+ON medusa_collection_client_product_instance_images(instance_id);
 
 -- ===========================================================================
 -- INITIAL DATA
@@ -83,6 +107,30 @@ CREATE TABLE medusa_collection_client_product_instance (
 INSERT INTO medusa_collection_roles (name)
 VALUES ('admin'), ('client')
 ON CONFLICT (name) DO NOTHING;
+
+-- ===========================================================================
+-- STORAGE
+-- ===========================================================================
+
+INSERT INTO storage.buckets (
+    id,
+    name,
+    public,
+    file_size_limit,
+    allowed_mime_types
+)
+VALUES (
+    'medusa-collection-client-product-instance-images',
+    'medusa-collection-client-product-instance-images',
+    FALSE,
+    10485760,
+    ARRAY['image/jpeg', 'image/png', 'image/webp']::TEXT[]
+)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 -- ============================================================================
 -- FUNCTIONS & TRIGGERS

@@ -16,12 +16,16 @@ function App() {
       <Route path="/client/register" element={<RegisterPage />} />
       <Route path="/representative" element={<LoginPage key="representative" portal="representative" />} />
       <Route
-        path="/client/dashboard"
+        path="/client/collection"
         element={
           <RequireRole role="client">
             <ClientPage />
           </RequireRole>
         }
+      />
+      <Route
+        path="/client/dashboard"
+        element={<Navigate to="/client/collection" replace />}
       />
       <Route
         path="/admin/dashboard"
