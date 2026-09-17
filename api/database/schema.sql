@@ -56,6 +56,7 @@ CREATE TABLE medusa_collection_products (
     category_id UUID NOT NULL REFERENCES medusa_collection_categories(id) ON DELETE RESTRICT, 
     name VARCHAR(255) NOT NULL,
     image_url TEXT,
+    description TEXT,
     price INTEGER NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ,

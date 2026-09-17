@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -114,6 +115,21 @@ export class ClientsProductsInstancesController {
       id,
       user.userId,
       files,
+    );
+  }
+
+  @Roles(Role.Client)
+  @Delete(':instanceId/images/:imageId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteImage(
+    @Param('instanceId', ParseUUIDPipe) instanceId: string,
+    @Param('imageId', ParseUUIDPipe) imageId: string,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<void> {
+    await this.clientsProductsInstancesService.deleteImage(
+      instanceId,
+      imageId,
+      user.userId,
     );
   }
 

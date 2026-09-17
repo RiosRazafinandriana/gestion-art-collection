@@ -41,6 +41,12 @@ export interface InstanceImageRecord {
   created_at: string;
 }
 
+export interface OwnedInstanceImageRecord {
+  id: string;
+  storage_path: string;
+  instanceStatus: InstancesStatus;
+}
+
 export interface ClientCollectionRecord {
   id: string;
   custom_name: string | null;
@@ -121,6 +127,14 @@ interface ProductRow {
   name: string;
   price: number;
   medusa_collection_categories: { name: string };
+}
+
+interface OwnedInstanceImageRow {
+  id: string;
+  storage_path: string;
+  instance: {
+    status: InstancesStatus;
+  };
 }
 
 const ADMIN_ORDER_SELECTION = `
@@ -440,6 +454,61 @@ export class ClientsProductsInstancesRepository {
     }
 
     return data as InstanceImageRecord[];
+  }
+
+  async findOwnedImage(
+    imageId: string,
+    instanceId: string,
+    clientId: string,
+  ): Promise<OwnedInstanceImageRecord | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance_images')
+      .select(
+        `
+          id,
+          storage_path,
+          instance:medusa_collection_client_product_instance!inner(
+            status,
+            client_id
+          )
+        `,
+      )
+      .eq('id', imageId)
+      .eq('instance_id', instanceId)
+      .eq('instance.client_id', clientId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve image');
+    }
+
+    const image = data as unknown as OwnedInstanceImageRow | null;
+
+    if (!image) {
+      return null;
+    }
+
+    return {
+      id: image.id,
+      storage_path: image.storage_path,
+      instanceStatus: image.instance.status,
+    };
+  }
+
+  async deleteImage(imageId: string, instanceId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance_images')
+      .delete()
+      .eq('id', imageId)
+      .eq('instance_id', instanceId)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to delete image');
+    }
+
+    return data !== null;
   }
 
   async findAdminOrders(

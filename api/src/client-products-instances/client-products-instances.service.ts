@@ -203,6 +203,36 @@ export class ClientsProductsInstancesService {
     }
   }
 
+  async deleteImage(
+    instanceId: string,
+    imageId: string,
+    clientId: string,
+  ): Promise<void> {
+    const image = await this.instancesRepository.findOwnedImage(
+      imageId,
+      instanceId,
+      clientId,
+    );
+
+    if (!image) {
+      throw new NotFoundException('Image not found');
+    }
+
+    if (image.instanceStatus !== InstancesStatus.ACTIVE) {
+      throw new ConflictException('Instance is not active');
+    }
+
+    await this.imagesStorage.remove([image.storage_path]);
+    const deleted = await this.instancesRepository.deleteImage(
+      imageId,
+      instanceId,
+    );
+
+    if (!deleted) {
+      throw new NotFoundException('Image not found');
+    }
+  }
+
   async findAdminOrders(
     query: QueryAdminOrdersDto,
   ): Promise<PaginatedAdminOrdersDto> {
