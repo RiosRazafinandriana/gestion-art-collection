@@ -35,7 +35,10 @@ import { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.
 import { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
 import { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
-import { QueryClientCollectionDto } from './dto/retrieval/query-client-collection.dto';
+import {
+  QueryClientCollectionDto,
+  QueryClientCollectionGroupsDto,
+} from './dto/retrieval/query-client-collection.dto';
 import { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
 import { UpdateInstanceStatusDto } from './dto/update-instance-status.dto';
 import { WebhookSecretGuard } from './guards/webhook-secret.guard';
@@ -49,7 +52,7 @@ export class ClientsProductsInstancesController {
   @Roles(Role.Client)
   @Get('collection/groups')
   async findClientCollectionGroups(
-    @Query() query: QueryClientCollectionDto,
+    @Query() query: QueryClientCollectionGroupsDto,
     @CurrentUser() user: AuthPrincipal,
   ): Promise<PaginatedClientCollectionGroupsDto> {
     return this.clientsProductsInstancesService.findClientCollectionGroups(

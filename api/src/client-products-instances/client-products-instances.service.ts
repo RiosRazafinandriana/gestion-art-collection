@@ -33,7 +33,10 @@ import type { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-or
 import type { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import type { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
 import type { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
-import type { QueryClientCollectionDto } from './dto/retrieval/query-client-collection.dto';
+import type {
+  QueryClientCollectionDto,
+  QueryClientCollectionGroupsDto,
+} from './dto/retrieval/query-client-collection.dto';
 import type { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
 
 export interface WebhookResult {
@@ -73,10 +76,11 @@ export class ClientsProductsInstancesService {
     clientId: string,
     query: QueryClientCollectionDto,
   ): Promise<PaginatedClientCollectionDto> {
-    const { search, page, page_size, sort_by, sort_order } = query;
+    const { product_id, search, page, page_size, sort_by, sort_order } = query;
     const result = await this.instancesRepository.findClientCollection(
       clientId,
       {
+        productId: product_id,
         search,
         page,
         pageSize: page_size,
@@ -106,7 +110,7 @@ export class ClientsProductsInstancesService {
 
   async findClientCollectionGroups(
     clientId: string,
-    query: QueryClientCollectionDto,
+    query: QueryClientCollectionGroupsDto,
   ): Promise<PaginatedClientCollectionGroupsDto> {
     const { search, page, page_size, sort_by, sort_order } = query;
     const result = await this.instancesRepository.findClientCollectionGroups(

@@ -82,12 +82,17 @@ export interface ClientCollectionGroupsResult {
   totalItems: number;
 }
 
-export interface FindClientCollectionOptions {
+export interface FindClientCollectionGroupsOptions {
   search?: string;
   page?: number;
   pageSize?: number;
   sortBy?: ClientCollectionSortBy;
   sortOrder?: ClientCollectionSortOrder;
+}
+
+export interface FindClientCollectionOptions
+  extends FindClientCollectionGroupsOptions {
+  productId?: string;
 }
 
 export interface AdminOrderRecord {
@@ -236,6 +241,7 @@ export class ClientsProductsInstancesRepository {
       { count: 'exact' },
       clientId,
       options.search,
+      options.productId,
     );
 
     if (sortBy === ClientCollectionSortBy.CreatedAt) {
@@ -251,6 +257,7 @@ export class ClientsProductsInstancesRepository {
         const count = await this.countFilteredClientCollection(
           clientId,
           options.search,
+          options.productId,
         );
 
         return { data: [], count };
@@ -267,7 +274,7 @@ export class ClientsProductsInstancesRepository {
 
   async findClientCollectionGroups(
     clientId: string,
-    options: FindClientCollectionOptions,
+    options: FindClientCollectionGroupsOptions,
   ): Promise<ClientCollectionGroupsResult> {
     const page = options.page ?? 1;
     const pageSize = options.pageSize ?? 20;
@@ -396,12 +403,17 @@ export class ClientsProductsInstancesRepository {
     selectOptions: { count: 'exact'; head?: boolean },
     clientId: string,
     search?: string,
+    productId?: string,
   ) {
     let query = this.supabase
       .from('medusa_collection_client_product_instance')
       .select(selection, selectOptions)
       .eq('client_id', clientId)
       .eq('status', InstancesStatus.ACTIVE);
+
+    if (productId) {
+      query = query.eq('product_id', productId);
+    }
 
     if (search) {
       const term = `%${search}%`;
@@ -420,12 +432,14 @@ export class ClientsProductsInstancesRepository {
   private async countFilteredClientCollection(
     clientId: string,
     search?: string,
+    productId?: string,
   ): Promise<number> {
     const { count, error } = await this.createFilteredClientCollectionQuery(
       CLIENT_COLLECTION_COUNT_SELECTION,
       { count: 'exact', head: true },
       clientId,
       search,
+      productId,
     );
 
     if (error) {
