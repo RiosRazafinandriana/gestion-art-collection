@@ -7,7 +7,7 @@ import OrnamentRule from '../components/OrnamentRule'
 import PageShell from '../components/PageShell'
 import SecurityNote from '../components/SecurityNote'
 import { useAuth } from '../auth/AuthContext'
-import { portalCopy, type Portal } from '../portal'
+import { portalCopy, portalRole, type Portal } from '../portal'
 
 function LoginPage({ portal }: { portal: Portal }) {
   const navigate = useNavigate()
@@ -32,7 +32,7 @@ function LoginPage({ portal }: { portal: Portal }) {
     setIsSubmitting(true)
 
     try {
-      const user = await signIn(email, password)
+      const user = await signIn(email, password, portalRole[portal])
       navigate(user.role === 'admin' ? '/admin/dashboard' : '/client/collection', {
         replace: true,
       })

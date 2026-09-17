@@ -26,7 +26,11 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   signIn(@Body() request: SignInDto) {
-    return this.authService.signIn(request.email, request.password);
+    return this.authService.signIn(
+      request.email,
+      request.password,
+      request.expected_role,
+    );
   }
 
   @Public()

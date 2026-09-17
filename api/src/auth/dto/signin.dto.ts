@@ -1,4 +1,11 @@
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsEnum,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { Role } from '../../common/auth/role.enum';
 
 export class SignInDto {
   @IsEmail()
@@ -9,4 +16,7 @@ export class SignInDto {
   @MinLength(1)
   @MaxLength(128)
   password!: string;
+
+  @IsEnum(Role)
+  expected_role!: Role;
 }

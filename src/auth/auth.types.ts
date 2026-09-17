@@ -15,6 +15,7 @@ export interface RegisterClientRequest {
 export interface LoginRequest {
   email: string
   password: string
+  expected_role: AuthRole
 }
 
 export interface TokenPair {
