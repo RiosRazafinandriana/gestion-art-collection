@@ -61,6 +61,20 @@ export interface ClientCollectionRecord {
   images: InstanceImageRecord[];
 }
 
+export interface ClientCollectionInstanceDetailRecord {
+  id: string;
+  custom_name: string | null;
+  status: InstancesStatus;
+  created_at: string;
+  product: {
+    id: string;
+    name: string;
+    description: string | null;
+    image_url: string | null;
+  };
+  images: InstanceImageRecord[];
+}
+
 export interface ClientCollectionResult {
   data: ClientCollectionRecord[];
   count: number;
@@ -189,6 +203,24 @@ const CLIENT_COLLECTION_SELECTION = `
   )
 `;
 
+const CLIENT_COLLECTION_INSTANCE_DETAIL_SELECTION = `
+  id,
+  custom_name,
+  status,
+  created_at,
+  product:medusa_collection_products!inner(
+    id,
+    name,
+    description,
+    image_url
+  ),
+  images:medusa_collection_client_product_instance_images(
+    id,
+    storage_path,
+    created_at
+  )
+`;
+
 const CLIENT_COLLECTION_COUNT_SELECTION = `
   id,
   product_search:medusa_collection_products()
@@ -278,6 +310,35 @@ export class ClientsProductsInstancesRepository {
       data: (data ?? []) as unknown as ClientCollectionRecord[],
       count: count ?? 0,
     };
+  }
+
+  async findClientCollectionInstanceById(
+    id: string,
+    clientId: string,
+  ): Promise<ClientCollectionInstanceDetailRecord | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select(CLIENT_COLLECTION_INSTANCE_DETAIL_SELECTION)
+      .eq('id', id)
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE)
+      .order('created_at', {
+        ascending: false,
+        referencedTable: 'images',
+      })
+      .order('id', {
+        ascending: false,
+        referencedTable: 'images',
+      })
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to retrieve collection instance',
+      );
+    }
+
+    return data as unknown as ClientCollectionInstanceDetailRecord | null;
   }
 
   async findClientCollectionGroups(

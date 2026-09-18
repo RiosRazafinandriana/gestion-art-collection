@@ -6,6 +6,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { CollectionInstance } from '../../types/collection'
 import CollectionFooter from './CollectionFooter'
 
@@ -39,33 +40,39 @@ function CollectionInstanceCard({ instance }: { instance: CollectionInstance }) 
   const displayName = instance.customName ?? instance.product.name
 
   return (
-    <article className="client-collection-card client-collection-card--instance">
-      <div className="client-collection-card__visual">
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt=""
-            loading="lazy"
-            onError={() => setFailedImageUrls((currentUrls) => (
-              new Set(currentUrls).add(imageUrl)
-            ))}
-          />
-        ) : (
-          <span className="client-collection-card__image-fallback" aria-hidden="true">
-            <ImageOff />
-          </span>
-        )}
-      </div>
-      <div className="client-collection-card__body">
-        <h2>{displayName}</h2>
-        <p>
-          Ajouté le{' '}
-          <time dateTime={instance.createdAt}>
-            {dateFormatter.format(new Date(instance.createdAt))}
-          </time>
-        </p>
-      </div>
-    </article>
+    <Link
+      className="client-collection-card client-collection-card--link client-collection-card--instance"
+      to={`/client/collection/${encodeURIComponent(instance.product.id)}/${encodeURIComponent(instance.id)}`}
+      aria-label={`Consulter ${displayName}`}
+    >
+      <article>
+        <div className="client-collection-card__visual">
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt=""
+              loading="lazy"
+              onError={() => setFailedImageUrls((currentUrls) => (
+                new Set(currentUrls).add(imageUrl)
+              ))}
+            />
+          ) : (
+            <span className="client-collection-card__image-fallback" aria-hidden="true">
+              <ImageOff />
+            </span>
+          )}
+        </div>
+        <div className="client-collection-card__body">
+          <h2>{displayName}</h2>
+          <p>
+            Ajouté le{' '}
+            <time dateTime={instance.createdAt}>
+              {dateFormatter.format(new Date(instance.createdAt))}
+            </time>
+          </p>
+        </div>
+      </article>
+    </Link>
   )
 }
 

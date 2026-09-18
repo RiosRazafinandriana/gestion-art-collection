@@ -33,3 +33,19 @@ export interface CollectionInstance {
   product: CollectionInstanceProduct
   images: CollectionInstanceImage[]
 }
+
+export interface CollectionInstanceDetailProduct {
+  id: string
+  name: string
+  description: string | null
+  imageUrl: string | null
+}
+
+export interface CollectionInstanceDetail {
+  id: string
+  customName: string | null
+  status: CollectionInstanceStatus
+  createdAt: string
+  product: CollectionInstanceDetailProduct
+  images: CollectionInstanceImage[]
+}

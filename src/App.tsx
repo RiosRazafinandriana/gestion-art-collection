@@ -4,6 +4,7 @@ import { AccountPendingScreen } from './components/auth/AccountPendingScreen'
 import AdminPage from './pages/AdminPage'
 import AdminOrdersPage from './pages/AdminOrdersPage'
 import ClientCollectionGroupPage from './pages/ClientCollectionGroupPage'
+import ClientCollectionInstancePage from './pages/ClientCollectionInstancePage'
 import ClientPage from './pages/ClientPage'
 import LoginPage from './pages/LoginPage'
 import PortalChooserPage from './pages/PortalChooserPage'
@@ -29,6 +30,14 @@ function App() {
         element={
           <RequireRole role="client">
             <ClientCollectionGroupPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/client/collection/:productId/:instanceId"
+        element={
+          <RequireRole role="client">
+            <ClientCollectionInstancePage />
           </RequireRole>
         }
       />

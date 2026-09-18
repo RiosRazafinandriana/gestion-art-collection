@@ -560,14 +560,24 @@ La grille conserve les colonnes fluides, le ratio d’image `4:3`, les espacemen
 - si les deux images sont absentes ou ne peuvent pas être chargées, le fallback `ImageOff` est affiché ;
 - la date d’ajout de l’exemplaire est présentée comme information secondaire.
 
-Les cartes d’exemplaires ne sont pas interactives dans cette version : aucun survol ou focus ne doit suggérer l’ouverture d’une fiche individuelle. Le renommage, l’ajout et la suppression d’images restent également hors périmètre de cette vue.
+Les cartes d’exemplaires ouvrent une fiche individuelle. Elles reprennent le survol, le focus visible et la surface interactive des cartes de regroupement. Leur nom accessible annonce l’exemplaire consulté.
+
+### 15.6 Fiche individuelle d’un exemplaire
+
+La fiche individuelle conserve le shell client et propose un retour vers le groupe du produit. Son titre utilise le nom personnalisé lorsqu’il existe, sinon le nom du produit. La date d’ajout est affichée sous le titre.
+
+Le premier niveau de contenu associe l’image de référence unique du produit à un panneau « Informations générales ». Celui-ci présente le nom, la date d’ajout et la description du produit. Une image absente ou en erreur utilise le fallback `ImageOff`. La fiche ne comporte ni carrousel, ni référence commerciale, ni lien vers le catalogue.
+
+La section « Mes photos » affiche les images personnalisées dans une grille responsive et permet leur ajout multiple ou leur suppression. Les formats autorisés sont JPEG, PNG et WebP, avec une taille maximale de 10 Mo par fichier et 10 fichiers par envoi. Les suppressions passent par une confirmation accessible.
+
+Le retrait de l’exemplaire est isolé dans un panneau rouge en fin de page. Il exige une confirmation, bloque les doubles validations pendant la requête, puis renvoie vers la collection. Les erreurs d’action sont annoncées dans la page ou dans la confirmation concernée.
 
 ## 16. Éléments non figés en v0.2
 
 Les éléments suivants nécessitent encore des écrans métier représentatifs avant d’être intégrés à la charte :
 
 - graphiques, indicateurs agrégés et tableaux de bord analytiques ;
-- pages de fiche détaillée d’un exemplaire et formulaires métier complexes ;
+- formulaires métier complexes ;
 - modales autres que les confirmations, résultats et consultations décrits en section 14.9, notifications temporaires flottantes, infobulles et panneaux de détail latéraux ;
 - badges de statut autres que les compteurs, statuts clients et statuts commandes documentés ;
 - squelettes de chargement, chargement progressif des données et pages d’erreur système globales hors états de session décrits ;

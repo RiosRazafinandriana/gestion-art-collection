@@ -1,5 +1,7 @@
 import type {
   CollectionInstance,
+  CollectionInstanceDetail,
+  CollectionInstanceDetailProduct,
   CollectionInstanceImage,
   CollectionInstanceProduct,
   CollectionInstanceStatus,
@@ -9,6 +11,14 @@ import type {
 import { apiRequest } from './http'
 
 export type CollectionSortOrder = 'asc' | 'desc'
+
+export const MAX_COLLECTION_IMAGES_PER_UPLOAD = 10
+export const MAX_COLLECTION_IMAGE_SIZE_BYTES = 10 * 1024 * 1024
+export const ALLOWED_COLLECTION_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const
 
 export interface CollectionGroupsPage {
   groups: CollectionProductGroup[]
@@ -42,6 +52,26 @@ export interface GetCollectionInstancesOptions {
   search?: string
   sortOrder?: CollectionSortOrder
   signal?: AbortSignal
+}
+
+export interface CollectionInstanceRequestOptions {
+  accessToken: string
+  instanceId: string
+  signal?: AbortSignal
+}
+
+export interface AddCollectionInstanceImagesOptions
+  extends CollectionInstanceRequestOptions {
+  files: readonly File[]
+}
+
+export interface DeleteCollectionInstanceImageOptions
+  extends CollectionInstanceRequestOptions {
+  imageId: string
+}
+
+export interface AddCollectionInstanceImagesResult {
+  images: CollectionInstanceImage[]
 }
 
 export class InvalidCollectionResponseError extends Error {
@@ -129,6 +159,20 @@ function validateInstanceImage(value: unknown): CollectionInstanceImage {
   return { id, url, createdAt }
 }
 
+function validateDetailImage(value: unknown): CollectionInstanceImage {
+  if (!isRecord(value)) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  const { id, url, createdAt } = value
+
+  if (!isNonEmptyString(id) || !isNonEmptyString(url) || !isTimestamp(createdAt)) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  return { id, url, createdAt }
+}
+
 function validateInstanceProduct(value: unknown): CollectionInstanceProduct {
   if (!isRecord(value)) {
     throw new InvalidCollectionResponseError()
@@ -147,6 +191,25 @@ function validateInstanceProduct(value: unknown): CollectionInstanceProduct {
   }
 
   return { id, name, price, imageUrl }
+}
+
+function validateInstanceDetailProduct(value: unknown): CollectionInstanceDetailProduct {
+  if (!isRecord(value)) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  const { id, name, description, imageUrl } = value
+
+  if (
+    !isNonEmptyString(id)
+    || !isNonEmptyString(name)
+    || (description !== null && typeof description !== 'string')
+    || (imageUrl !== null && !isNonEmptyString(imageUrl))
+  ) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  return { id, name, description, imageUrl }
 }
 
 function validateInstance(value: unknown): CollectionInstance {
@@ -245,6 +308,49 @@ function validateInstancesPage(value: unknown): CollectionInstancesPage {
   }
 }
 
+function validateInstanceDetail(value: unknown): CollectionInstanceDetail {
+  if (!isRecord(value) || !Array.isArray(value.images)) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  const { id, customName, status, createdAt, product } = value
+
+  if (
+    !isNonEmptyString(id)
+    || (customName !== null && !isNonEmptyString(customName))
+    || status !== 'active'
+    || !isTimestamp(createdAt)
+  ) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  const images = value.images.map(validateDetailImage)
+
+  if (images.some((image, index) => (
+    index > 0
+    && Date.parse(images[index - 1].createdAt) < Date.parse(image.createdAt)
+  ))) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  return {
+    id,
+    customName,
+    status,
+    createdAt,
+    product: validateInstanceDetailProduct(product),
+    images,
+  }
+}
+
+function validateAddedImages(value: unknown): AddCollectionInstanceImagesResult {
+  if (!isRecord(value) || !Array.isArray(value.images)) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  return { images: value.images.map(validateDetailImage) }
+}
+
 function assertOptions(options: GetCollectionGroupsOptions): void {
   if (!options.accessToken.trim()) {
     throw new TypeError('An access token is required')
@@ -272,6 +378,16 @@ function assertInstanceOptions(options: GetCollectionInstancesOptions): void {
 
   if (!options.productId.trim()) {
     throw new TypeError('A product id is required')
+  }
+}
+
+function assertInstanceRequestOptions(options: CollectionInstanceRequestOptions): void {
+  if (!options.accessToken.trim()) {
+    throw new TypeError('An access token is required')
+  }
+
+  if (!options.instanceId.trim()) {
+    throw new TypeError('An instance id is required')
   }
 }
 
@@ -346,4 +462,106 @@ export async function getCollectionInstances(
   }
 
   return page
+}
+
+export async function getCollectionInstance(
+  options: CollectionInstanceRequestOptions,
+): Promise<CollectionInstanceDetail> {
+  assertInstanceRequestOptions(options)
+
+  const response = await apiRequest<unknown>(
+    `/instances-product/${encodeURIComponent(options.instanceId)}`,
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${options.accessToken}`,
+      },
+      signal: options.signal,
+    },
+  )
+
+  return validateInstanceDetail(response)
+}
+
+export async function addCollectionInstanceImages(
+  options: AddCollectionInstanceImagesOptions,
+): Promise<AddCollectionInstanceImagesResult> {
+  assertInstanceRequestOptions(options)
+
+  if (options.files.length === 0) {
+    throw new RangeError('At least one image is required')
+  }
+
+  if (options.files.length > MAX_COLLECTION_IMAGES_PER_UPLOAD) {
+    throw new RangeError('Too many images')
+  }
+
+  for (const file of options.files) {
+    if (!ALLOWED_COLLECTION_IMAGE_TYPES.some((type) => type === file.type)) {
+      throw new TypeError('Unsupported image type')
+    }
+
+    if (file.size > MAX_COLLECTION_IMAGE_SIZE_BYTES) {
+      throw new RangeError('Image is too large')
+    }
+  }
+
+  const formData = new FormData()
+
+  for (const file of options.files) {
+    formData.append('images', file)
+  }
+
+  const response = await apiRequest<unknown>(
+    `/instances-product/${encodeURIComponent(options.instanceId)}/images`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${options.accessToken}`,
+      },
+      body: formData,
+      signal: options.signal,
+    },
+  )
+
+  return validateAddedImages(response)
+}
+
+export async function deleteCollectionInstanceImage(
+  options: DeleteCollectionInstanceImageOptions,
+): Promise<void> {
+  assertInstanceRequestOptions(options)
+
+  if (!options.imageId.trim()) {
+    throw new TypeError('An image id is required')
+  }
+
+  return apiRequest<void>(
+    `/instances-product/${encodeURIComponent(options.instanceId)}/images/${encodeURIComponent(options.imageId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${options.accessToken}`,
+      },
+      signal: options.signal,
+    },
+  )
+}
+
+export async function removeCollectionInstance(
+  options: CollectionInstanceRequestOptions,
+): Promise<void> {
+  assertInstanceRequestOptions(options)
+
+  return apiRequest<void>(
+    `/instances-product/${encodeURIComponent(options.instanceId)}/status`,
+    {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${options.accessToken}`,
+      },
+      body: { status: 'inactive' },
+      signal: options.signal,
+    },
+  )
 }

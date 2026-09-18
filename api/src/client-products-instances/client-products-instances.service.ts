@@ -30,6 +30,7 @@ import {
   InstancesStatus,
 } from './domain/instances.domain';
 import type { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
+import type { ClientCollectionInstanceDetailDto } from './dto/retrieval/client-collection-instance-detail.dto';
 import type { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import type { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
 import type { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
@@ -105,6 +106,43 @@ export class ClientsProductsInstancesService {
       total: result.count,
       page,
       page_size,
+    };
+  }
+
+  async findClientCollectionInstance(
+    instanceId: string,
+    clientId: string,
+  ): Promise<ClientCollectionInstanceDetailDto> {
+    const instance =
+      await this.instancesRepository.findClientCollectionInstanceById(
+        instanceId,
+        clientId,
+      );
+
+    if (!instance) {
+      throw new NotFoundException('Instance not found');
+    }
+
+    const signedUrls = await this.imagesStorage.createSignedUrls(
+      instance.images.map((image) => image.storage_path),
+    );
+
+    return {
+      id: instance.id,
+      customName: instance.custom_name,
+      status: instance.status,
+      createdAt: instance.created_at,
+      product: {
+        id: instance.product.id,
+        name: instance.product.name,
+        description: instance.product.description,
+        imageUrl: instance.product.image_url,
+      },
+      images: instance.images.map((image) => ({
+        id: image.id,
+        url: this.getSignedUrl(signedUrls, image.storage_path),
+        createdAt: image.created_at,
+      })),
     };
   }
 

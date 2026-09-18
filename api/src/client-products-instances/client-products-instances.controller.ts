@@ -31,6 +31,7 @@ import {
   isAllowedInstanceImageMimeType,
   type InstanceImageUpload,
 } from './domain/instance-images.domain';
+import { ClientCollectionInstanceDetailDto } from './dto/retrieval/client-collection-instance-detail.dto';
 import { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
 import { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
@@ -79,6 +80,18 @@ export class ClientsProductsInstancesController {
     @Query() query: QueryAdminOrdersDto,
   ): Promise<PaginatedAdminOrdersDto> {
     return this.clientsProductsInstancesService.findAdminOrders(query);
+  }
+
+  @Roles(Role.Client)
+  @Get(':id')
+  async findClientCollectionInstance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<ClientCollectionInstanceDetailDto> {
+    return this.clientsProductsInstancesService.findClientCollectionInstance(
+      id,
+      user.userId,
+    );
   }
 
   @Public()
