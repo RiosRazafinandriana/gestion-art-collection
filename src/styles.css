@@ -2419,6 +2419,244 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   margin: 0;
 }
 
+/* Client orders ------------------------------------------------------------ */
+.client-orders-page {
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.client-order-tabs {
+  margin-top: 22px;
+}
+
+.client-order-tab__badge--completed {
+  border-color: rgba(61, 146, 75, .72);
+  color: var(--admin-green);
+}
+
+.client-order-tab__badge--cancelled {
+  border-color: rgba(214, 42, 34, .78);
+  color: var(--admin-red);
+}
+
+.client-orders-toolbar {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) 220px auto;
+  gap: 18px;
+  align-items: end;
+  margin-top: 20px;
+  padding: 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 6px;
+  background: rgba(12, 13, 13, .72);
+}
+
+.client-orders-toolbar .admin-select-control {
+  min-height: 44px;
+}
+
+.client-orders-feedback {
+  margin: 16px 0 0;
+}
+
+.client-orders-results {
+  margin-top: 18px;
+}
+
+.client-orders-summary {
+  min-height: 25px;
+  margin: 0 1px 12px;
+  color: #d8d1c8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.client-orders-list {
+  display: grid;
+  gap: 14px;
+}
+
+.client-order-card {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 94px minmax(0, 1fr) auto minmax(190px, auto);
+  gap: 18px;
+  align-items: center;
+  padding: 16px 18px;
+  border: 1px solid var(--admin-line);
+  border-radius: 6px;
+  background: linear-gradient(145deg, rgba(13, 14, 14, .96), rgba(8, 9, 9, .96));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .14);
+}
+
+.client-order-card__visual {
+  display: grid;
+  width: 94px;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(184, 124, 37, .2);
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(139, 90, 25, .12), transparent 48%),
+    #090a0a;
+}
+
+.client-order-card__visual img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.client-order-card__image-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: rgba(214, 154, 43, .65);
+}
+
+.client-order-card__image-fallback svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.2;
+}
+
+.client-order-card__content {
+  min-width: 0;
+}
+
+.client-order-card__content h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--admin-ivory);
+  font: 500 23px/1.15 'Cormorant Garamond', serif;
+}
+
+.client-order-card__price {
+  margin: 5px 0 0;
+  color: var(--admin-gold);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.client-order-card__date {
+  margin: 7px 0 0;
+  color: var(--admin-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.client-order-card > .admin-order-status {
+  justify-self: end;
+}
+
+.client-order-card__actions {
+  display: flex;
+  min-width: 190px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.client-order-card__details,
+.client-order-card__cancel {
+  min-width: 190px;
+}
+
+.client-order-details-dialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.client-order-details-dialog__state {
+  display: grid;
+  min-height: 230px;
+  place-items: center;
+  align-content: center;
+  gap: 13px;
+  padding: 30px;
+  border: 1px solid rgba(184, 124, 37, .18);
+  border-radius: 6px;
+  color: var(--admin-muted);
+  background: rgba(7, 8, 8, .52);
+  text-align: center;
+}
+
+.client-order-details-dialog__state > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--admin-gold);
+  stroke-width: 1.3;
+}
+
+.client-order-details-dialog__state p {
+  max-width: 430px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.client-order-details-dialog__product {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.client-order-details-dialog__visual {
+  display: grid;
+  width: 150px;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(184, 124, 37, .2);
+  border-radius: 5px;
+  color: rgba(214, 154, 43, .65);
+  background:
+    radial-gradient(circle at 50% 35%, rgba(139, 90, 25, .12), transparent 48%),
+    #090a0a;
+}
+
+.client-order-details-dialog__visual img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.client-order-details-dialog__visual span {
+  display: grid;
+  place-items: center;
+}
+
+.client-order-details-dialog__visual svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.2;
+}
+
+.client-order-details-dialog__footer {
+  gap: 12px;
+}
+
+.client-order-details-dialog__cancel {
+  gap: 8px;
+  border-color: rgba(214, 42, 34, .72);
+  color: #f08c85;
+}
+
+.client-order-details-dialog__cancel:hover {
+  border-color: var(--admin-red);
+  color: #ffaaa4;
+  background: rgba(112, 33, 28, .18);
+}
+
+.client-order-details-dialog__cancel svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.7;
+}
+
 /* Client collection instance ---------------------------------------------- */
 .client-instance-page {
   max-width: 1500px;
@@ -3053,6 +3291,14 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   .client-collection-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
   }
+
+  .client-orders-toolbar {
+    grid-template-columns: minmax(260px, 1fr) 220px;
+  }
+
+  .client-orders-toolbar .admin-button--reset {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 900px) {
@@ -3062,6 +3308,18 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
   .client-instance-visual {
     min-height: 0;
+  }
+
+  .client-order-card {
+    grid-template-columns: 82px minmax(0, 1fr) auto;
+  }
+
+  .client-order-card__visual {
+    width: 82px;
+  }
+
+  .client-order-card__actions {
+    grid-column: 2 / -1;
   }
 }
 
@@ -3296,6 +3554,68 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
     gap: 12px;
     margin-top: 22px;
     padding: 12px;
+  }
+
+  .client-orders-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px;
+  }
+
+  .client-orders-toolbar .admin-button--reset {
+    grid-column: auto;
+    width: 100%;
+  }
+
+  .client-order-tabs {
+    margin-top: 14px;
+  }
+
+  .client-order-card {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 13px;
+    align-items: start;
+    padding: 14px;
+  }
+
+  .client-order-card__visual {
+    width: 74px;
+  }
+
+  .client-order-card > .admin-order-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .client-order-card__actions {
+    width: 100%;
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+
+  .client-order-card__cancel {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .client-order-card__details {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .client-order-details-dialog__product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .client-order-details-dialog__visual {
+    width: min(220px, 100%);
+    justify-self: center;
+  }
+
+  .client-order-details-dialog__footer {
+    align-items: stretch;
+    flex-direction: column-reverse;
   }
 
   .client-catalogue-action {

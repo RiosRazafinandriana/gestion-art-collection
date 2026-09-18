@@ -8,7 +8,7 @@ import {
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { CollectionProductGroup } from '../../types/collection'
-import CollectionFooter from './CollectionFooter'
+import ClientPaginationFooter from './ClientPaginationFooter'
 
 interface CollectionResultsProps {
   groups: readonly CollectionProductGroup[]
@@ -131,7 +131,7 @@ function CollectionResults({
       )}
 
       {!isLoading && !hasError && totalGroups > 0 && (
-        <CollectionFooter
+        <ClientPaginationFooter
           total={totalGroups}
           currentPage={currentPage}
           totalPages={totalPages}

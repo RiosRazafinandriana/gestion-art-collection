@@ -12,12 +12,12 @@ import {
 } from 'class-validator';
 import { InstancesStatus } from '../../domain/instances.domain';
 
-export enum AdminOrdersSortBy {
+export enum OrdersSortBy {
   Id = 'id',
   CreatedAt = 'created_at',
 }
 
-export enum AdminOrdersSortOrder {
+export enum OrdersSortOrder {
   Ascending = 'asc',
   Descending = 'desc',
 }
@@ -35,7 +35,7 @@ function normalizeSearch(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() || undefined : value;
 }
 
-export class QueryAdminOrdersDto {
+export class QueryOrdersDto {
   @IsOptional()
   @Transform(({ value }) => parseStatuses(value))
   @IsArray()
@@ -63,10 +63,10 @@ export class QueryAdminOrdersDto {
   page_size: number = 20;
 
   @IsOptional()
-  @IsEnum(AdminOrdersSortBy)
-  sort_by: AdminOrdersSortBy = AdminOrdersSortBy.CreatedAt;
+  @IsEnum(OrdersSortBy)
+  sort_by: OrdersSortBy = OrdersSortBy.CreatedAt;
 
   @IsOptional()
-  @IsEnum(AdminOrdersSortOrder)
-  sort_order: AdminOrdersSortOrder = AdminOrdersSortOrder.Descending;
+  @IsEnum(OrdersSortOrder)
+  sort_order: OrdersSortOrder = OrdersSortOrder.Descending;
 }

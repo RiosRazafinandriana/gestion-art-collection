@@ -9,9 +9,9 @@ import { UserStatus } from '../common/auth/user-status.enum';
 import { SUPABASE_CLIENT } from '../config/supabase.provider';
 import { InstancesStatus } from './domain/instances.domain';
 import {
-  AdminOrdersSortBy,
-  AdminOrdersSortOrder,
-} from './dto/retrieval/query-admin-orders.dto';
+  OrdersSortBy,
+  OrdersSortOrder,
+} from './dto/retrieval/query-orders.dto';
 import {
   ClientCollectionSortBy,
   ClientCollectionSortOrder,
@@ -104,8 +104,7 @@ export interface FindClientCollectionGroupsOptions {
   sortOrder?: ClientCollectionSortOrder;
 }
 
-export interface FindClientCollectionOptions
-  extends FindClientCollectionGroupsOptions {
+export interface FindClientCollectionOptions extends FindClientCollectionGroupsOptions {
   productId?: string;
 }
 
@@ -132,13 +131,45 @@ export interface AdminOrdersResult {
   statusCounts: Record<InstancesStatus, number>;
 }
 
-export interface FindAdminOrdersOptions {
+export interface FindOrdersOptions {
   statuses?: InstancesStatus[];
   search?: string;
   page?: number;
   pageSize?: number;
-  sortBy?: AdminOrdersSortBy;
-  sortOrder?: AdminOrdersSortOrder;
+  sortBy?: OrdersSortBy;
+  sortOrder?: OrdersSortOrder;
+}
+
+export interface ClientOrderRecord {
+  id: string;
+  status: InstancesStatus;
+  created_at: string;
+  product: {
+    id: string;
+    name: string;
+    price: number;
+    image_url: string | null;
+  };
+}
+
+export interface ClientOrderDetailRecord {
+  id: string;
+  status: InstancesStatus;
+  created_at: string;
+  updated_at: string | null;
+  product: {
+    id: string;
+    name: string;
+    description: string | null;
+    price: number;
+    image_url: string | null;
+  };
+}
+
+export interface ClientOrdersResult {
+  data: ClientOrderRecord[];
+  count: number;
+  statusCounts: Record<InstancesStatus, number>;
 }
 
 interface ProductRow {
@@ -181,6 +212,37 @@ const ADMIN_ORDER_COUNT_SELECTION = `
     id,
     status,
     role:medusa_collection_roles!inner(name)
+  )
+`;
+
+const CLIENT_ORDER_SELECTION = `
+  id,
+  status,
+  created_at,
+  product:medusa_collection_products!inner(
+    id,
+    name,
+    price,
+    image_url
+  )
+`;
+
+const CLIENT_ORDER_COUNT_SELECTION = `
+  id,
+  product:medusa_collection_products!inner(name)
+`;
+
+const CLIENT_ORDER_DETAIL_SELECTION = `
+  id,
+  status,
+  created_at,
+  updated_at,
+  product:medusa_collection_products!inner(
+    id,
+    name,
+    description,
+    price,
+    image_url
   )
 `;
 
@@ -341,14 +403,31 @@ export class ClientsProductsInstancesRepository {
     return data as unknown as ClientCollectionInstanceDetailRecord | null;
   }
 
+  async findClientOrderById(
+    id: string,
+    clientId: string,
+  ): Promise<ClientOrderDetailRecord | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select(CLIENT_ORDER_DETAIL_SELECTION)
+      .eq('id', id)
+      .eq('client_id', clientId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve client order');
+    }
+
+    return data as unknown as ClientOrderDetailRecord | null;
+  }
+
   async findClientCollectionGroups(
     clientId: string,
     options: FindClientCollectionGroupsOptions,
   ): Promise<ClientCollectionGroupsResult> {
     const page = options.page ?? 1;
     const pageSize = options.pageSize ?? 20;
-    const sortOrder =
-      options.sortOrder ?? ClientCollectionSortOrder.Descending;
+    const sortOrder = options.sortOrder ?? ClientCollectionSortOrder.Descending;
     const totalItems = await this.countClientCollectionGroupItems(
       clientId,
       options.search,
@@ -496,7 +575,7 @@ export class ClientsProductsInstancesRepository {
       query = query
         .ilike('product_search.name', term)
         .or(
-          `custom_name.ilike."${escapedTerm}",and(custom_name.is.null,product_search.not.is.null)`
+          `custom_name.ilike."${escapedTerm}",and(custom_name.is.null,product_search.not.is.null)`,
         );
     }
 
@@ -600,14 +679,14 @@ export class ClientsProductsInstancesRepository {
   }
 
   async findAdminOrders(
-    options: FindAdminOrdersOptions,
+    options: FindOrdersOptions,
   ): Promise<AdminOrdersResult> {
     const page = options.page ?? 1;
     const pageSize = options.pageSize ?? 20;
-    const sortBy = options.sortBy ?? AdminOrdersSortBy.CreatedAt;
+    const sortBy = options.sortBy ?? OrdersSortBy.CreatedAt;
     const ascending =
-      (options.sortOrder ?? AdminOrdersSortOrder.Descending) ===
-      AdminOrdersSortOrder.Ascending;
+      (options.sortOrder ?? OrdersSortOrder.Descending) ===
+      OrdersSortOrder.Ascending;
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
@@ -619,7 +698,7 @@ export class ClientsProductsInstancesRepository {
     );
 
     pageQuery =
-      sortBy === AdminOrdersSortBy.Id
+      sortBy === OrdersSortBy.Id
         ? pageQuery.order('id', { ascending })
         : pageQuery
             .order('created_at', { ascending })
@@ -701,6 +780,130 @@ export class ClientsProductsInstancesRepository {
     const statuses = Object.values(InstancesStatus);
     const counts = await Promise.all(
       statuses.map((status) => this.countFilteredAdminOrders(search, [status])),
+    );
+
+    return statuses.reduce<Record<InstancesStatus, number>>(
+      (result, status, index) => {
+        result[status] = counts[index];
+        return result;
+      },
+      {
+        [InstancesStatus.PENDING]: 0,
+        [InstancesStatus.IN_PROGRESS]: 0,
+        [InstancesStatus.ACTIVE]: 0,
+        [InstancesStatus.INACTIVE]: 0,
+      },
+    );
+  }
+
+  async findClientOrders(
+    clientId: string,
+    options: FindOrdersOptions,
+  ): Promise<ClientOrdersResult> {
+    const page = options.page ?? 1;
+    const pageSize = options.pageSize ?? 20;
+    const sortBy = options.sortBy ?? OrdersSortBy.CreatedAt;
+    const ascending =
+      (options.sortOrder ?? OrdersSortOrder.Descending) ===
+      OrdersSortOrder.Ascending;
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    let pageQuery = this.createFilteredClientOrdersQuery(
+      CLIENT_ORDER_SELECTION,
+      { count: 'exact' },
+      clientId,
+      options.search,
+      options.statuses,
+    );
+
+    pageQuery =
+      sortBy === OrdersSortBy.Id
+        ? pageQuery.order('id', { ascending })
+        : pageQuery
+            .order('created_at', { ascending })
+            .order('id', { ascending });
+
+    const [pageResult, statusCounts] = await Promise.all([
+      pageQuery.range(from, to),
+      this.countClientOrdersByStatus(clientId, options.search),
+    ]);
+
+    if (pageResult.error) {
+      if (pageResult.error.code === 'PGRST103') {
+        const count = await this.countFilteredClientOrders(
+          clientId,
+          options.search,
+          options.statuses,
+        );
+
+        return { data: [], count, statusCounts };
+      }
+
+      throw new InternalServerErrorException(
+        'Unable to retrieve client orders',
+      );
+    }
+
+    return {
+      data: (pageResult.data ?? []) as unknown as ClientOrderRecord[],
+      count: pageResult.count ?? 0,
+      statusCounts,
+    };
+  }
+
+  private createFilteredClientOrdersQuery(
+    selection: string,
+    selectOptions: { count: 'exact'; head?: boolean },
+    clientId: string,
+    search?: string,
+    statuses?: InstancesStatus[],
+  ) {
+    let query = this.supabase
+      .from('medusa_collection_client_product_instance')
+      .select(selection, selectOptions)
+      .eq('client_id', clientId);
+
+    if (search) {
+      query = query.ilike('product.name', `%${search}%`);
+    }
+
+    if (statuses?.length) {
+      query = query.in('status', statuses);
+    }
+
+    return query;
+  }
+
+  private async countFilteredClientOrders(
+    clientId: string,
+    search?: string,
+    statuses?: InstancesStatus[],
+  ): Promise<number> {
+    const { count, error } = await this.createFilteredClientOrdersQuery(
+      CLIENT_ORDER_COUNT_SELECTION,
+      { count: 'exact', head: true },
+      clientId,
+      search,
+      statuses,
+    );
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to count client orders');
+    }
+
+    return count ?? 0;
+  }
+
+  private async countClientOrdersByStatus(
+    clientId: string,
+    search?: string,
+  ): Promise<Record<InstancesStatus, number>> {
+    const statuses = Object.values(InstancesStatus);
+    const counts = await Promise.all(
+      statuses.map((status) =>
+        this.countFilteredClientOrders(clientId, search, [status]),
+      ),
     );
 
     return statuses.reduce<Record<InstancesStatus, number>>(

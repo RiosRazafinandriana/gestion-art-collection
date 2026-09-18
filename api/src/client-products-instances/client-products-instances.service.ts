@@ -31,13 +31,15 @@ import {
 } from './domain/instances.domain';
 import type { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
 import type { ClientCollectionInstanceDetailDto } from './dto/retrieval/client-collection-instance-detail.dto';
+import type { ClientOrderDetailDto } from './dto/retrieval/client-order-detail.dto';
 import type { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import type { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
-import type { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
+import type { PaginatedClientOrdersDto } from './dto/retrieval/paginated-client-orders.dto';
 import type {
   QueryClientCollectionDto,
   QueryClientCollectionGroupsDto,
 } from './dto/retrieval/query-client-collection.dto';
+import type { QueryOrdersDto } from './dto/retrieval/query-orders.dto';
 import type { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
 
 export interface WebhookResult {
@@ -276,7 +278,7 @@ export class ClientsProductsInstancesService {
   }
 
   async findAdminOrders(
-    query: QueryAdminOrdersDto,
+    query: QueryOrdersDto,
   ): Promise<PaginatedAdminOrdersDto> {
     const { statuses, search, page, page_size, sort_by, sort_order } = query;
     const result = await this.instancesRepository.findAdminOrders({
@@ -309,6 +311,67 @@ export class ClientsProductsInstancesService {
       page,
       page_size,
       statusCounts: result.statusCounts,
+    };
+  }
+
+  async findClientOrders(
+    clientId: string,
+    query: QueryOrdersDto,
+  ): Promise<PaginatedClientOrdersDto> {
+    const { statuses, search, page, page_size, sort_by, sort_order } = query;
+    const result = await this.instancesRepository.findClientOrders(clientId, {
+      statuses,
+      search,
+      page,
+      pageSize: page_size,
+      sortBy: sort_by,
+      sortOrder: sort_order,
+    });
+
+    return {
+      orders: result.data.map((order) => ({
+        id: order.id,
+        product: {
+          id: order.product.id,
+          name: order.product.name,
+          price: order.product.price,
+          imageUrl: order.product.image_url,
+        },
+        status: order.status,
+        createdAt: order.created_at,
+      })),
+      total: result.count,
+      page,
+      page_size,
+      statusCounts: result.statusCounts,
+    };
+  }
+
+  async findClientOrder(
+    instanceId: string,
+    clientId: string,
+  ): Promise<ClientOrderDetailDto> {
+    const order = await this.instancesRepository.findClientOrderById(
+      instanceId,
+      clientId,
+    );
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    return {
+      id: order.id,
+      status: order.status,
+      createdAt: order.created_at,
+      updatedAt: order.updated_at,
+      product: {
+        id: order.product.id,
+        name: order.product.name,
+        description: order.product.description,
+        price: order.product.price,
+        imageUrl: order.product.image_url,
+      },
     };
   }
 

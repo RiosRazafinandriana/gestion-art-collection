@@ -3,7 +3,7 @@ import BusinessSelect from '../business/BusinessSelect'
 
 type PaginationItem = number | `ellipsis-${number}`
 
-interface CollectionFooterProps {
+interface ClientPaginationFooterProps {
   total: number
   currentPage: number
   totalPages: number
@@ -60,7 +60,7 @@ function getPaginationItems(currentPage: number, totalPages: number): Pagination
   return items
 }
 
-function CollectionFooter({
+function ClientPaginationFooter({
   total,
   currentPage,
   totalPages,
@@ -72,7 +72,7 @@ function CollectionFooter({
   controlId,
   onPageChange,
   onPageSizeChange,
-}: CollectionFooterProps) {
+}: ClientPaginationFooterProps) {
   const paginationItems = getPaginationItems(currentPage, totalPages)
   const firstVisibleItem = (currentPage - 1) * pageSize + 1
   const lastVisibleItem = Math.min(currentPage * pageSize, total)
@@ -135,4 +135,4 @@ function CollectionFooter({
   )
 }
 
-export default CollectionFooter
+export default ClientPaginationFooter

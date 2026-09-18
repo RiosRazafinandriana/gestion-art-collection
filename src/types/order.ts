@@ -21,4 +21,27 @@ export interface AdminOrderSummary {
   createdAt: string
 }
 
+export interface ClientOrderProductSummary extends OrderProductSummary {
+  imageUrl: string | null
+}
+
+export interface ClientOrderSummary {
+  id: string
+  product: ClientOrderProductSummary
+  status: OrderStatus
+  createdAt: string
+}
+
+export interface ClientOrderDetailProduct extends ClientOrderProductSummary {
+  description: string | null
+}
+
+export interface ClientOrderDetail {
+  id: string
+  product: ClientOrderDetailProduct
+  status: OrderStatus
+  createdAt: string
+  updatedAt: string | null
+}
+
 export type OrderStatusCounts = Record<OrderStatus, number>

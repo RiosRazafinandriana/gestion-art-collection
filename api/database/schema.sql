@@ -101,6 +101,12 @@ CREATE TABLE medusa_collection_client_product_instance_images (
 CREATE INDEX medusa_collection_client_product_instance_images_instance_id_idx
 ON medusa_collection_client_product_instance_images(instance_id);
 
+CREATE INDEX medusa_collection_client_product_instance_client_created_idx
+ON medusa_collection_client_product_instance(client_id, created_at DESC, id DESC);
+
+CREATE INDEX medusa_collection_client_product_instance_client_status_idx
+ON medusa_collection_client_product_instance(client_id, status);
+
 -- ===========================================================================
 -- INITIAL DATA
 -- ===========================================================================

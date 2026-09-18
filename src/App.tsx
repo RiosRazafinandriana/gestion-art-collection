@@ -5,6 +5,7 @@ import AdminPage from './pages/AdminPage'
 import AdminOrdersPage from './pages/AdminOrdersPage'
 import ClientCollectionGroupPage from './pages/ClientCollectionGroupPage'
 import ClientCollectionInstancePage from './pages/ClientCollectionInstancePage'
+import ClientOrdersPage from './pages/ClientOrdersPage'
 import ClientPage from './pages/ClientPage'
 import LoginPage from './pages/LoginPage'
 import PortalChooserPage from './pages/PortalChooserPage'
@@ -38,6 +39,14 @@ function App() {
         element={
           <RequireRole role="client">
             <ClientCollectionInstancePage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/client/orders"
+        element={
+          <RequireRole role="client">
+            <ClientOrdersPage />
           </RequireRole>
         }
       />

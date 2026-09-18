@@ -8,7 +8,7 @@ import {
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { CollectionInstance } from '../../types/collection'
-import CollectionFooter from './CollectionFooter'
+import ClientPaginationFooter from './ClientPaginationFooter'
 
 interface CollectionInstancesResultsProps {
   instances: readonly CollectionInstance[]
@@ -135,7 +135,7 @@ function CollectionInstancesResults({
       )}
 
       {!isLoading && !hasError && total > 0 && (
-        <CollectionFooter
+        <ClientPaginationFooter
           total={total}
           currentPage={currentPage}
           totalPages={totalPages}

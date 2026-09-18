@@ -16,7 +16,7 @@ interface ClientNavigationItem {
 
 const navigationItems: ClientNavigationItem[] = [
   { label: 'Ma collection', icon: LayoutGrid, to: '/client/collection' },
-  { label: 'Mes commandes', icon: ShoppingBag },
+  { label: 'Mes commandes', icon: ShoppingBag, to: '/client/orders' },
 ]
 
 function ClientNavigationLink({
