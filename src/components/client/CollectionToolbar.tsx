@@ -7,6 +7,10 @@ interface CollectionToolbarProps {
   sortOrder: CollectionSortOrder
   onQueryChange: (query: string) => void
   onSortOrderChange: (sortOrder: CollectionSortOrder) => void
+  formLabel?: string
+  searchLabel?: string
+  searchPlaceholder?: string
+  sortLabel?: string
 }
 
 const sortOptions = [
@@ -19,16 +23,20 @@ function CollectionToolbar({
   sortOrder,
   onQueryChange,
   onSortOrderChange,
+  formLabel = 'Filtrer la collection',
+  searchLabel = 'Rechercher un produit dans ma collection',
+  searchPlaceholder = 'Rechercher un produit dans ma collection…',
+  sortLabel = 'Trier les produits',
 }: CollectionToolbarProps) {
   return (
     <form
       className="client-collection-toolbar"
-      aria-label="Filtrer la collection"
+      aria-label={formLabel}
       onSubmit={(event) => event.preventDefault()}
     >
       <div className="admin-filter-field">
         <label className="admin-visually-hidden" htmlFor="client-collection-search">
-          Rechercher un produit dans ma collection
+          {searchLabel}
         </label>
         <div className="admin-input-control">
           <Search aria-hidden="true" />
@@ -37,7 +45,7 @@ function CollectionToolbar({
             type="search"
             value={query}
             maxLength={160}
-            placeholder="Rechercher un produit dans ma collection…"
+            placeholder={searchPlaceholder}
             onChange={(event) => onQueryChange(event.target.value)}
           />
         </div>
@@ -45,7 +53,7 @@ function CollectionToolbar({
 
       <div className="admin-filter-field">
         <span id="client-collection-sort-label" className="admin-visually-hidden">
-          Trier les produits
+          {sortLabel}
         </span>
         <BusinessSelect
           id="client-collection-sort"

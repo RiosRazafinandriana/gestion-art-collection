@@ -33,7 +33,6 @@ function ClientNavigationLink({
       <NavLink
         className={({ isActive }) => `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`}
         to={item.to}
-        end
         onClick={onNavigate}
       >
         <Icon aria-hidden="true" />

@@ -179,6 +179,9 @@ ON CONFLICT (id) DO UPDATE SET
 
   end $$;
 */
+
+-- la fonction trigger qui post vers le webhook du backend lors de l'insertion d'une commande et la création d'une instance qui en découle
+-- A executer dans la bd source
 create or replace function public.medusa_send_commande_webhook()
 returns trigger
 language plpgsql

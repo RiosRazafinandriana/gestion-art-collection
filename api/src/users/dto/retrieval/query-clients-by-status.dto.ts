@@ -10,7 +10,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { UserStatus } from 'src/common/auth/user-status.enum';
+import { UserStatus } from '../../../common/auth/user-status.enum';
 
 export enum ClientsSortBy {
   Name = 'name',

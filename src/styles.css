@@ -2150,6 +2150,36 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   margin: 0 auto;
 }
 
+.client-collection-back {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--admin-gold);
+  font-size: 12px;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: color .18s ease;
+}
+
+.client-collection-back:hover {
+  color: #edb64e;
+}
+
+.client-collection-back:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--admin-gold);
+  outline-offset: 3px;
+}
+
+.client-collection-back svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.6;
+}
+
 .client-catalogue-action {
   display: grid;
   flex: 0 0 auto;
@@ -2250,6 +2280,29 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   border-radius: 6px;
   background: linear-gradient(145deg, rgba(13, 14, 14, .96), rgba(8, 9, 9, .96));
   box-shadow: 0 12px 30px rgba(0, 0, 0, .16);
+}
+
+.client-collection-card--link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.client-collection-card--link:hover {
+  border-color: rgba(214, 154, 43, .58);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .24);
+  filter: brightness(1.04);
+}
+
+.client-collection-card--link:focus-visible {
+  border-color: var(--admin-gold);
+  outline: 2px solid var(--admin-gold);
+  outline-offset: 3px;
+}
+
+.client-collection-card--instance {
+  cursor: default;
 }
 
 .client-collection-card__visual {

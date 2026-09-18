@@ -242,7 +242,15 @@ export class ClientsProductsInstancesRepository {
       clientId,
       options.search,
       options.productId,
-    );
+    )
+      .order('created_at', {
+        ascending: false,
+        referencedTable: 'images',
+      })
+      .order('id', {
+        ascending: false,
+        referencedTable: 'images',
+      });
 
     if (sortBy === ClientCollectionSortBy.CreatedAt) {
       query = query
@@ -417,6 +425,11 @@ export class ClientsProductsInstancesRepository {
 
     if (search) {
       const term = `%${search}%`;
+
+      if (productId) {
+        return query.ilike('custom_name', term);
+      }
+
       const escapedTerm = term.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 
       query = query

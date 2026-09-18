@@ -1,10 +1,10 @@
-# Charte graphique Médusa — v0.2
+# Charte graphique Médusa — v0.3
 
 ## 1. Statut et périmètre
 
-Cette charte formalise l’identité visuelle établie dans le frontend Médusa. La v0.2 couvre les interfaces publiques, les parcours d’accès et d’inscription, l’écran « Demande reçue », les interfaces d’administration Clients et Commandes, ainsi que l’interface client « Ma collection ».
+Cette charte formalise l’identité visuelle établie dans le frontend Médusa. La v0.3 couvre les interfaces publiques, les parcours d’accès et d’inscription, l’écran « Demande reçue », les interfaces d’administration Clients et Commandes, ainsi que l’interface client « Ma collection » et la consultation des exemplaires d’un produit.
 
-Elle complète la v0.1 avec le shell client, la grille de collection regroupée par produit et l’action de redirection vers le catalogue. Les appellations Admin Clients et Admin Commandes désignent ici les écrans d’administration ; le libellé visible de cet espace dans la barre latérale est « Représentant ». Le libellé « Client » identifie l’espace de consultation de la collection.
+Elle complète la v0.2 avec l’ouverture des cartes de produits et la grille des exemplaires d’un groupe. Les appellations Admin Clients et Admin Commandes désignent ici les écrans d’administration ; le libellé visible de cet espace dans la barre latérale est « Représentant ». Le libellé « Client » identifie l’espace de consultation de la collection.
 
 Elle fixe :
 
@@ -16,7 +16,7 @@ Elle fixe :
 - les principes de composition, de mouvement et d’adaptation responsive déjà éprouvés ;
 - les conventions de shell applicatif, de navigation, de filtrage et de présentation des données pour les interfaces métier ;
 - les badges de statut, modales de décision, messages de résultat et états fonctionnels existants.
-- les conventions de la collection client : action catalogue, regroupement par produit, grille, cartes et pagination.
+- les conventions de la collection client : action catalogue, regroupement par produit, consultation d’un groupe, grilles, cartes et pagination.
 
 Les conventions métier définies dans cette version s’appliquent aux écrans décrits en sections 14 et 15. Les variantes absentes de ces écrans restent hors périmètre, conformément à la section 16. Les valeurs d’implémentation documentées ne constituent pas une certification du rendu ou de l’accessibilité : les exigences de lisibilité, de focus et d’interaction restent à vérifier dans le navigateur.
 
@@ -530,7 +530,7 @@ La carte de regroupement suit ces règles :
 - un titre en Cormorant Garamond `22 px`, ivoire, avec la quantité en or ;
 - la date du dernier ajout en Manrope `11 px` et dans la couleur secondaire.
 
-L’image est décorative lorsque le nom du produit est déjà fourni par le titre adjacent. Dans la version actuelle, la carte n’est pas interactive. Aucun état de survol suggérant une ouverture ne doit être ajouté avant l’implémentation de la consultation des instances individuelles.
+L’image est décorative lorsque le nom du produit est déjà fourni par le titre adjacent. La carte entière ouvre la consultation des exemplaires du produit. Elle propose un focus clavier visible et un survol doré discret, sans mouvement de la carte. Son nom accessible annonce le produit et le nombre d’exemplaires disponibles.
 
 ### 15.4 Résumé, états et pagination
 
@@ -547,16 +547,27 @@ Le pied de grille comprend :
 
 Sur grand écran, ces trois zones sont alignées sur une grille horizontale. Sous `700 px`, le pied revient sur plusieurs lignes, le résumé occupe toute la largeur et les contrôles conservent une cible minimale de `44 px`.
 
-### 15.5 Éléments différés de la collection
+### 15.5 Consultation des exemplaires d’un produit
 
-La consultation des instances d’un groupe, les images personnalisées, le renommage, l’ajout et la suppression d’images ne sont pas définis par cette version. Ils ne doivent pas être déduits visuellement de la carte de regroupement actuelle.
+L’ouverture d’une carte de regroupement affiche une page dédiée dans le même shell client. Un lien « Retour à ma collection », accompagné d’une flèche Lucide, précède le nom du produit et permet de revenir à la grille globale. La navigation latérale « Ma collection » reste active sur cette vue.
+
+La barre d’outils reprend la surface et les dimensions de la collection globale. Sa recherche porte sur les noms personnalisés des exemplaires et son tri reste chronologique. La saisie est temporisée avant actualisation. Le résumé, les états fonctionnels et la pagination reprennent les conventions de la section 15.4 avec les libellés adaptés aux exemplaires.
+
+La grille conserve les colonnes fluides, le ratio d’image `4:3`, les espacements et le responsive de la grille globale. Chaque carte représente un exemplaire et applique les priorités suivantes :
+
+- le nom personnalisé est affiché lorsqu’il existe, sinon le nom du produit est utilisé ;
+- l’image personnalisée la plus récente est affichée lorsqu’elle existe, sinon l’image du produit est utilisée ;
+- si les deux images sont absentes ou ne peuvent pas être chargées, le fallback `ImageOff` est affiché ;
+- la date d’ajout de l’exemplaire est présentée comme information secondaire.
+
+Les cartes d’exemplaires ne sont pas interactives dans cette version : aucun survol ou focus ne doit suggérer l’ouverture d’une fiche individuelle. Le renommage, l’ajout et la suppression d’images restent également hors périmètre de cette vue.
 
 ## 16. Éléments non figés en v0.2
 
 Les éléments suivants nécessitent encore des écrans métier représentatifs avant d’être intégrés à la charte :
 
 - graphiques, indicateurs agrégés et tableaux de bord analytiques ;
-- pages de fiche détaillée, consultation des instances d’un produit et formulaires métier complexes ;
+- pages de fiche détaillée d’un exemplaire et formulaires métier complexes ;
 - modales autres que les confirmations, résultats et consultations décrits en section 14.9, notifications temporaires flottantes, infobulles et panneaux de détail latéraux ;
 - badges de statut autres que les compteurs, statuts clients et statuts commandes documentés ;
 - squelettes de chargement, chargement progressif des données et pages d’erreur système globales hors états de session décrits ;
