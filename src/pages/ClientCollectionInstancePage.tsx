@@ -6,6 +6,7 @@ import {
   Plus,
   Trash2,
   TriangleAlert,
+  ZoomIn,
 } from 'lucide-react'
 import {
   useEffect,
@@ -27,6 +28,7 @@ import { ApiError } from '../api/http'
 import { useAuth } from '../auth/AuthContext'
 import ClientConfirmationDialog from '../components/client/ClientConfirmationDialog'
 import ClientLayout from '../components/client/ClientLayout'
+import ImagePreviewDialog from '../components/client/ImagePreviewDialog'
 import type {
   CollectionInstanceDetail,
   CollectionInstanceImage,
@@ -37,6 +39,12 @@ type DetailLoadStatus = 'loading' | 'ready' | 'error' | 'not-found'
 interface ActionFeedback {
   kind: 'error' | 'success'
   message: string
+}
+
+interface PreviewImage {
+  url: string
+  alt: string
+  title: string
 }
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
@@ -113,6 +121,7 @@ function ClientCollectionInstancePage() {
   const [showRemoveDialog, setShowRemoveDialog] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
   const [dialogError, setDialogError] = useState<string | null>(null)
+  const [previewImage, setPreviewImage] = useState<PreviewImage | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const feedbackRef = useRef<HTMLParagraphElement>(null)
   const photosHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -373,11 +382,26 @@ function ClientCollectionInstancePage() {
             <div className="client-instance-overview">
               <div className="client-instance-visual">
                 {instance.product.imageUrl && !productImageFailed ? (
-                  <img
-                    src={instance.product.imageUrl}
-                    alt=""
-                    onError={() => setProductImageFailed(true)}
-                  />
+                  <button
+                    className="client-instance-preview-trigger client-instance-preview-trigger--product"
+                    type="button"
+                    aria-label={`Agrandir l’image de ${displayName}`}
+                    onClick={() => setPreviewImage({
+                      url: instance.product.imageUrl as string,
+                      alt: `Image de ${displayName}`,
+                      title: `Aperçu de l’image de ${displayName}`,
+                    })}
+                  >
+                    <img
+                      src={instance.product.imageUrl}
+                      alt=""
+                      onError={() => setProductImageFailed(true)}
+                    />
+                    <span className="client-instance-preview-trigger__hint" aria-hidden="true">
+                      <ZoomIn />
+                      <span>Agrandir</span>
+                    </span>
+                  </button>
                 ) : (
                   <span className="client-instance-image-fallback" aria-hidden="true">
                     <ImageOff />
@@ -441,14 +465,29 @@ function ClientCollectionInstancePage() {
                   {instance.images.map((image, index) => (
                     <article className="client-instance-photo" key={image.id}>
                       {!failedPhotoIds.has(image.id) ? (
-                        <img
-                          src={image.url}
-                          alt={`Photo personnalisée ${index + 1} de ${displayName}`}
-                          loading="lazy"
-                          onError={() => setFailedPhotoIds((currentIds) => (
-                            new Set(currentIds).add(image.id)
-                          ))}
-                        />
+                        <button
+                          className="client-instance-preview-trigger client-instance-preview-trigger--photo"
+                          type="button"
+                          aria-label={`Agrandir la photo personnalisée ${index + 1} de ${displayName}`}
+                          onClick={() => setPreviewImage({
+                            url: image.url,
+                            alt: `Photo personnalisée ${index + 1} de ${displayName}`,
+                            title: `Aperçu de la photo personnalisée ${index + 1}`,
+                          })}
+                        >
+                          <img
+                            src={image.url}
+                            alt=""
+                            loading="lazy"
+                            onError={() => setFailedPhotoIds((currentIds) => (
+                              new Set(currentIds).add(image.id)
+                            ))}
+                          />
+                          <span className="client-instance-preview-trigger__hint" aria-hidden="true">
+                            <ZoomIn />
+                            <span>Agrandir</span>
+                          </span>
+                        </button>
                       ) : (
                         <span className="client-instance-image-fallback" aria-hidden="true">
                           <ImageOff />
@@ -534,6 +573,15 @@ function ClientCollectionInstancePage() {
           errorMessage={dialogError}
           onCancel={cancelRemoval}
           onConfirm={() => void confirmRemoval()}
+        />
+      )}
+
+      {previewImage && (
+        <ImagePreviewDialog
+          imageUrl={previewImage.url}
+          imageAlt={previewImage.alt}
+          title={previewImage.title}
+          onClose={() => setPreviewImage(null)}
         />
       )}
     </ClientLayout>

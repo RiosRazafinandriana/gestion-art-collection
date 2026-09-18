@@ -568,7 +568,7 @@ La fiche individuelle conserve le shell client et propose un retour vers le grou
 
 Le premier niveau de contenu associe l’image de référence unique du produit à un panneau « Informations générales ». Celui-ci présente le nom, la date d’ajout et la description du produit. Une image absente ou en erreur utilise le fallback `ImageOff`. La fiche ne comporte ni carrousel, ni référence commerciale, ni lien vers le catalogue.
 
-La section « Mes photos » affiche les images personnalisées dans une grille responsive et permet leur ajout multiple ou leur suppression. Les formats autorisés sont JPEG, PNG et WebP, avec une taille maximale de 10 Mo par fichier et 10 fichiers par envoi. Les suppressions passent par une confirmation accessible.
+La section « Mes photos » affiche les images personnalisées dans une grille responsive et permet leur ajout multiple ou leur suppression. Les formats autorisés sont JPEG, PNG et WebP, avec une taille maximale de 10 Mo par fichier et 10 fichiers par envoi. Les suppressions passent par une confirmation accessible. Un clic sur l’image du produit ou sur une photo personnalisée ouvre un aperçu agrandi sans carrousel. Cet aperçu se ferme par sa croix, la touche Échap ou le voile, puis rend le focus à l’image déclencheuse.
 
 Le retrait de l’exemplaire est isolé dans un panneau rouge en fin de page. Il exige une confirmation, bloque les doubles validations pendant la requête, puis renvoie vers la collection. Les erreurs d’action sont annoncées dans la page ou dans la confirmation concernée.
 
