@@ -16,7 +16,7 @@ interface ClientNavigationItem {
 
 const navigationItems: ClientNavigationItem[] = [
   { label: 'Ma collection', icon: LayoutGrid, to: '/client/collection' },
-  { label: 'Mes commandes', icon: ShoppingBag },
+  { label: 'Mes commandes', icon: ShoppingBag, to: '/client/orders' },
 ]
 
 function ClientNavigationLink({
@@ -33,7 +33,6 @@ function ClientNavigationLink({
       <NavLink
         className={({ isActive }) => `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`}
         to={item.to}
-        end
         onClick={onNavigate}
       >
         <Icon aria-hidden="true" />

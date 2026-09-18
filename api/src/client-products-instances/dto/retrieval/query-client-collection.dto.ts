@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -18,13 +19,13 @@ export enum ClientCollectionSortOrder {
   Descending = 'desc',
 }
 
-function normalizeSearch(value: unknown): unknown {
+function normalizeOptionalString(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() || undefined : value;
 }
 
-export class QueryClientCollectionDto {
+export class QueryClientCollectionGroupsDto {
   @IsOptional()
-  @Transform(({ value }) => normalizeSearch(value))
+  @Transform(({ value }) => normalizeOptionalString(value))
   @IsString()
   @MaxLength(160)
   search?: string;
@@ -49,4 +50,11 @@ export class QueryClientCollectionDto {
   @IsOptional()
   @IsEnum(ClientCollectionSortOrder)
   sort_order: ClientCollectionSortOrder = ClientCollectionSortOrder.Descending;
+}
+
+export class QueryClientCollectionDto extends QueryClientCollectionGroupsDto {
+  @IsOptional()
+  @Transform(({ value }) => normalizeOptionalString(value))
+  @IsUUID()
+  product_id?: string;
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import type { Role } from '../common/auth/role.enum';
 import { UserStatus } from '../common/auth/user-status.enum';
 import { UsersRepository } from '../users/users.repository';
 import { AuthSessionsRepository } from './auth-sessions.repository';
@@ -35,7 +36,11 @@ export class AuthService {
     });
   }
 
-  async signIn(email: string, password: string): Promise<TokenPair> {
+  async signIn(
+    email: string,
+    password: string,
+    expectedRole: Role,
+  ): Promise<TokenPair> {
     const user = await this.usersRepository.findByEmail(
       email.trim().toLowerCase(),
     );
@@ -48,7 +53,8 @@ export class AuthService {
       !user ||
       !passwordMatches ||
       user.status !== UserStatus.Active ||
-      !user.role
+      !user.role ||
+      user.role !== expectedRole
     ) {
       throw new UnauthorizedException('Invalid credentials');
     }

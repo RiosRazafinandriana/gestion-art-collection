@@ -1,4 +1,11 @@
+import type { AuthRole } from './auth/auth.types'
+
 export type Portal = 'client' | 'representative'
+
+export const portalRole: Record<Portal, AuthRole> = {
+  client: 'client',
+  representative: 'admin',
+}
 
 export const portalCopy = {
   client: {

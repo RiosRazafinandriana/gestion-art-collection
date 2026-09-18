@@ -17,7 +17,7 @@ import {
 } from './auth.api'
 import { clearStoredRefreshToken, readStoredRefreshToken, storeRefreshToken } from './auth.storage'
 import { decodeAccessToken } from './auth-token'
-import type { AuthStatus, AuthUser, TokenPair } from './auth.types'
+import type { AuthRole, AuthStatus, AuthUser, TokenPair } from './auth.types'
 
 const REFRESH_EARLY_MS = 60_000
 
@@ -30,7 +30,7 @@ interface AuthState {
 }
 
 interface AuthContextValue extends AuthState {
-  signIn: (email: string, password: string) => Promise<AuthUser>
+  signIn: (email: string, password: string, expectedRole: AuthRole) => Promise<AuthUser>
   refreshSession: () => Promise<AuthUser | null>
   signOut: () => Promise<void>
 }
@@ -165,10 +165,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applyTokenPair, clearSession, handleRefreshFailure])
 
   const signIn = useCallback(
-    async (email: string, password: string): Promise<AuthUser> => {
+    async (email: string, password: string, expectedRole: AuthRole): Promise<AuthUser> => {
       clearSession()
       const sessionRevision = sessionRevisionRef.current
-      const tokens = await loginRequest({ email: email.trim(), password })
+      const tokens = await loginRequest({
+        email: email.trim(),
+        password,
+        expected_role: expectedRole,
+      })
 
       if (sessionRevision !== sessionRevisionRef.current) {
         throw new Error('Authentication request was superseded')

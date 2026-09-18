@@ -7,8 +7,8 @@ import {
   Patch,
   Query,
 } from '@nestjs/common';
-import { Roles } from 'src/auth/decorators/roles.decorator';
-import { Role } from 'src/common/auth/role.enum';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/auth/role.enum';
 import { PaginatedUsersRetrievedByStatusDto } from './dto/retrieval/users-retrieved-by-status.dto';
 import { QueryClientsByStatusDto } from './dto/retrieval/query-clients-by-status.dto';
 import { RegistrationDecisionDto } from './dto/validateRegistration/registration-decision.dto';

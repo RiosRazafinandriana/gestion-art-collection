@@ -56,6 +56,7 @@ CREATE TABLE medusa_collection_products (
     category_id UUID NOT NULL REFERENCES medusa_collection_categories(id) ON DELETE RESTRICT, 
     name VARCHAR(255) NOT NULL,
     image_url TEXT,
+    description TEXT,
     price INTEGER NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ,
@@ -99,6 +100,12 @@ CREATE TABLE medusa_collection_client_product_instance_images (
 
 CREATE INDEX medusa_collection_client_product_instance_images_instance_id_idx
 ON medusa_collection_client_product_instance_images(instance_id);
+
+CREATE INDEX medusa_collection_client_product_instance_client_created_idx
+ON medusa_collection_client_product_instance(client_id, created_at DESC, id DESC);
+
+CREATE INDEX medusa_collection_client_product_instance_client_status_idx
+ON medusa_collection_client_product_instance(client_id, status);
 
 -- ===========================================================================
 -- INITIAL DATA
@@ -178,6 +185,9 @@ ON CONFLICT (id) DO UPDATE SET
 
   end $$;
 */
+
+-- la fonction trigger qui post vers le webhook du backend lors de l'insertion d'une commande et la création d'une instance qui en découle
+-- A executer dans la bd source
 create or replace function public.medusa_send_commande_webhook()
 returns trigger
 language plpgsql

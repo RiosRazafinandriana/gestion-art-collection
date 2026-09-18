@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -30,11 +31,17 @@ import {
   isAllowedInstanceImageMimeType,
   type InstanceImageUpload,
 } from './domain/instance-images.domain';
+import { ClientCollectionInstanceDetailDto } from './dto/retrieval/client-collection-instance-detail.dto';
+import { ClientOrderDetailDto } from './dto/retrieval/client-order-detail.dto';
 import { PaginatedAdminOrdersDto } from './dto/retrieval/paginated-admin-orders.dto';
 import { PaginatedClientCollectionGroupsDto } from './dto/retrieval/paginated-client-collection-groups.dto';
 import { PaginatedClientCollectionDto } from './dto/retrieval/paginated-client-collection.dto';
-import { QueryAdminOrdersDto } from './dto/retrieval/query-admin-orders.dto';
-import { QueryClientCollectionDto } from './dto/retrieval/query-client-collection.dto';
+import { PaginatedClientOrdersDto } from './dto/retrieval/paginated-client-orders.dto';
+import {
+  QueryClientCollectionDto,
+  QueryClientCollectionGroupsDto,
+} from './dto/retrieval/query-client-collection.dto';
+import { QueryOrdersDto } from './dto/retrieval/query-orders.dto';
 import { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
 import { UpdateInstanceStatusDto } from './dto/update-instance-status.dto';
 import { WebhookSecretGuard } from './guards/webhook-secret.guard';
@@ -48,7 +55,7 @@ export class ClientsProductsInstancesController {
   @Roles(Role.Client)
   @Get('collection/groups')
   async findClientCollectionGroups(
-    @Query() query: QueryClientCollectionDto,
+    @Query() query: QueryClientCollectionGroupsDto,
     @CurrentUser() user: AuthPrincipal,
   ): Promise<PaginatedClientCollectionGroupsDto> {
     return this.clientsProductsInstancesService.findClientCollectionGroups(
@@ -69,12 +76,44 @@ export class ClientsProductsInstancesController {
     );
   }
 
-  @Roles(Role.Admin)
+  @Roles(Role.Admin, Role.Client)
   @Get('orders')
-  async findAdminOrders(
-    @Query() query: QueryAdminOrdersDto,
-  ): Promise<PaginatedAdminOrdersDto> {
+  async findOrders(
+    @Query() query: QueryOrdersDto,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<PaginatedAdminOrdersDto | PaginatedClientOrdersDto> {
+    if (user.role === Role.Client) {
+      return this.clientsProductsInstancesService.findClientOrders(
+        user.userId,
+        query,
+      );
+    }
+
     return this.clientsProductsInstancesService.findAdminOrders(query);
+  }
+
+  @Roles(Role.Client)
+  @Get('orders/:id')
+  async findClientOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<ClientOrderDetailDto> {
+    return this.clientsProductsInstancesService.findClientOrder(
+      id,
+      user.userId,
+    );
+  }
+
+  @Roles(Role.Client)
+  @Get(':id')
+  async findClientCollectionInstance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<ClientCollectionInstanceDetailDto> {
+    return this.clientsProductsInstancesService.findClientCollectionInstance(
+      id,
+      user.userId,
+    );
   }
 
   @Public()
@@ -114,6 +153,21 @@ export class ClientsProductsInstancesController {
       id,
       user.userId,
       files,
+    );
+  }
+
+  @Roles(Role.Client)
+  @Delete(':instanceId/images/:imageId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteImage(
+    @Param('instanceId', ParseUUIDPipe) instanceId: string,
+    @Param('imageId', ParseUUIDPipe) imageId: string,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<void> {
+    await this.clientsProductsInstancesService.deleteImage(
+      instanceId,
+      imageId,
+      user.userId,
     );
   }
 
