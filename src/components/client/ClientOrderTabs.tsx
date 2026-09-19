@@ -32,7 +32,7 @@ function getTabCount(
     return counts.pending + counts.in_progress
   }
 
-  return tab === 'completed' ? counts.active : counts.inactive
+  return tab === 'completed' ? counts.active : counts.cancelled
 }
 
 function ClientOrderTabs({

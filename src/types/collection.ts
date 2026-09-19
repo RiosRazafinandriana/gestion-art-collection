@@ -10,7 +10,7 @@ export interface CollectionProductGroup {
   latestAddedAt: string
 }
 
-export type CollectionInstanceStatus = 'pending' | 'in_progress' | 'active' | 'inactive'
+export type CollectionInstanceStatus = 'active'
 
 export interface CollectionInstanceImage {
   id: string

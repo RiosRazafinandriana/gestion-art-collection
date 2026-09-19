@@ -479,7 +479,7 @@ function AllOrdersPanel({ accessToken }: AllOrdersPanelProps) {
           onSort={changeSort}
           onValidate={(order, trigger) => requestOrderTransition(order, 'in_progress', trigger)}
           onComplete={(order, trigger) => requestOrderTransition(order, 'active', trigger)}
-          onCancel={(order, trigger) => requestOrderTransition(order, 'inactive', trigger)}
+          onCancel={(order, trigger) => requestOrderTransition(order, 'cancelled', trigger)}
           onViewOrder={viewOrder}
           onPageChange={changePage}
           onRowsPerPageChange={changeRowsPerPage}

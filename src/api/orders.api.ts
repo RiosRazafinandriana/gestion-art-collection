@@ -92,7 +92,7 @@ function isOrderStatus(value: unknown): value is OrderStatus {
   return value === 'pending'
     || value === 'in_progress'
     || value === 'active'
-    || value === 'inactive'
+    || value === 'cancelled'
 }
 
 function validateOrderClient(value: unknown): OrderClientSummary {
@@ -227,13 +227,13 @@ function validateStatusCounts(value: unknown): OrderStatusCounts {
     throw new InvalidOrdersResponseError()
   }
 
-  const { pending, in_progress: inProgress, active, inactive } = value
+  const { pending, in_progress: inProgress, active, cancelled } = value
 
   if (
     !isIntegerAtLeast(pending, 0)
     || !isIntegerAtLeast(inProgress, 0)
     || !isIntegerAtLeast(active, 0)
-    || !isIntegerAtLeast(inactive, 0)
+    || !isIntegerAtLeast(cancelled, 0)
   ) {
     throw new InvalidOrdersResponseError()
   }
@@ -242,7 +242,7 @@ function validateStatusCounts(value: unknown): OrderStatusCounts {
     pending,
     in_progress: inProgress,
     active,
-    inactive,
+    cancelled,
   }
 }
 
@@ -451,7 +451,7 @@ export function updateAdminOrderStatus({
     throw new TypeError('An order ID is required')
   }
 
-  if (status !== 'in_progress' && status !== 'active' && status !== 'inactive') {
+  if (status !== 'in_progress' && status !== 'active' && status !== 'cancelled') {
     throw new RangeError('Invalid admin order decision status')
   }
 
@@ -483,7 +483,7 @@ export function cancelClientOrder({
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
-    body: { status: 'inactive' },
+    body: { status: 'cancelled' },
     signal,
   })
 }

@@ -812,7 +812,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   color: var(--admin-green);
 }
 
-.admin-order-tab__badge--inactive {
+.admin-order-tab__badge--cancelled {
   border-color: rgba(214, 42, 34, .78);
   color: var(--admin-red);
 }
@@ -1922,7 +1922,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   color: var(--admin-green);
 }
 
-.admin-order-status--inactive {
+.admin-order-status--cancelled {
   border-color: rgba(214, 42, 34, .78);
   color: var(--admin-red);
 }

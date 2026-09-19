@@ -1,4 +1,4 @@
-export type OrderStatus = 'pending' | 'in_progress' | 'active' | 'inactive'
+export type OrderStatus = 'pending' | 'in_progress' | 'active' | 'cancelled'
 
 export interface OrderClientSummary {
   id: string

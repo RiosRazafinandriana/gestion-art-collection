@@ -4,7 +4,6 @@ import type {
   CollectionInstanceDetailProduct,
   CollectionInstanceImage,
   CollectionInstanceProduct,
-  CollectionInstanceStatus,
   CollectionProductGroup,
   CollectionProductSummary,
 } from '../types/collection'
@@ -133,18 +132,6 @@ function validateGroup(value: unknown): CollectionProductGroup {
   }
 }
 
-const collectionInstanceStatuses: readonly CollectionInstanceStatus[] = [
-  'pending',
-  'in_progress',
-  'active',
-  'inactive',
-]
-
-function isCollectionInstanceStatus(value: unknown): value is CollectionInstanceStatus {
-  return typeof value === 'string'
-    && collectionInstanceStatuses.includes(value as CollectionInstanceStatus)
-}
-
 function validateInstanceImage(value: unknown): CollectionInstanceImage {
   if (!isRecord(value)) {
     throw new InvalidCollectionResponseError()
@@ -228,7 +215,7 @@ function validateInstance(value: unknown): CollectionInstance {
   if (
     !isNonEmptyString(id)
     || (customName !== null && !isNonEmptyString(customName))
-    || !isCollectionInstanceStatus(status)
+    || status !== 'active'
     || !isTimestamp(createdAt)
   ) {
     throw new InvalidCollectionResponseError()
@@ -554,13 +541,12 @@ export async function removeCollectionInstance(
   assertInstanceRequestOptions(options)
 
   return apiRequest<void>(
-    `/instances-product/${encodeURIComponent(options.instanceId)}/status`,
+    `/instances-product/collection/${encodeURIComponent(options.instanceId)}`,
     {
-      method: 'PATCH',
+      method: 'DELETE',
       headers: {
         Authorization: `Bearer ${options.accessToken}`,
       },
-      body: { status: 'inactive' },
       signal: options.signal,
     },
   )
