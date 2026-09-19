@@ -494,6 +494,40 @@ export class ClientsProductsInstancesService {
     throw new ConflictException('Instance state has changed');
   }
 
+  async updateCustomName(
+    instanceId: string,
+    clientId: string,
+    customName: string | null,
+  ): Promise<{ customName: string | null }> {
+    const instance = await this.instancesRepository.findById(
+      instanceId,
+      clientId,
+    );
+
+    if (!instance) {
+      throw new NotFoundException('Instance not found');
+    }
+
+    if (
+      instance.status !== InstancesStatus.ACTIVE ||
+      instance.archived_at !== null
+    ) {
+      throw new ConflictException('Instance is not available');
+    }
+
+    const updated = await this.instancesRepository.updateCustomName(
+      instanceId,
+      clientId,
+      customName,
+    );
+
+    if (!updated) {
+      throw new ConflictException('Instance state has changed');
+    }
+
+    return { customName };
+  }
+
   async updateStatus(
     instanceId: string,
     targetStatus: InstancesStatus,

@@ -66,6 +66,15 @@ function createRepository(
 }
 
 describe('ClientsProductsInstancesRepository', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(NOW));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   describe('collection visibility', () => {
     it('excludes archived instances from the paginated collection', async () => {
       const builder = createQueryBuilder({
@@ -154,6 +163,43 @@ describe('ClientsProductsInstancesRepository', () => {
 
       await expect(
         repository.archiveOwnedActiveInstance(INSTANCE_ID, CLIENT_ID, NOW),
+      ).resolves.toBe(false);
+    });
+  });
+
+  describe('updateCustomName', () => {
+    it.each([
+      ['a custom name', 'My Medusa'],
+      ['null', null],
+    ])('updates %s on an owned active instance', async (_label, customName) => {
+      const builder = createQueryBuilder({
+        data: { id: INSTANCE_ID },
+        error: null,
+      });
+      const { repository } = createRepository(builder);
+
+      await expect(
+        repository.updateCustomName(INSTANCE_ID, CLIENT_ID, customName),
+      ).resolves.toBe(true);
+
+      expect(builder.update).toHaveBeenCalledWith({
+        custom_name: customName,
+        updated_at: NOW,
+      });
+      expect(builder.eq.mock.calls).toEqual([
+        ['id', INSTANCE_ID],
+        ['client_id', CLIENT_ID],
+        ['status', InstancesStatus.ACTIVE],
+      ]);
+      expect(builder.is).toHaveBeenCalledWith('archived_at', null);
+    });
+
+    it('returns false when the conditional update does not match', async () => {
+      const builder = createQueryBuilder({ data: null, error: null });
+      const { repository } = createRepository(builder);
+
+      await expect(
+        repository.updateCustomName(INSTANCE_ID, CLIENT_ID, 'My Medusa'),
       ).resolves.toBe(false);
     });
   });

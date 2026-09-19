@@ -1058,6 +1058,31 @@ export class ClientsProductsInstancesRepository {
     return data !== null;
   }
 
+  async updateCustomName(
+    id: string,
+    clientId: string,
+    customName: string | null,
+  ): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance')
+      .update({
+        custom_name: customName,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE)
+      .is('archived_at', null)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to update custom name');
+    }
+
+    return data !== null;
+  }
+
   async updateStatus(
     id: string,
     currentStatus: InstancesStatus,

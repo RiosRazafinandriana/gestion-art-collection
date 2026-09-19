@@ -13,6 +13,7 @@ export type CollectionSortOrder = 'asc' | 'desc'
 
 export const MAX_COLLECTION_IMAGES_PER_UPLOAD = 10
 export const MAX_COLLECTION_IMAGE_SIZE_BYTES = 10 * 1024 * 1024
+export const MAX_COLLECTION_CUSTOM_NAME_LENGTH = 255
 export const ALLOWED_COLLECTION_IMAGE_TYPES = [
   'image/jpeg',
   'image/png',
@@ -69,8 +70,17 @@ export interface DeleteCollectionInstanceImageOptions
   imageId: string
 }
 
+export interface UpdateCollectionInstanceCustomNameOptions
+  extends CollectionInstanceRequestOptions {
+  customName: string | null
+}
+
 export interface AddCollectionInstanceImagesResult {
   images: CollectionInstanceImage[]
+}
+
+export interface UpdateCollectionInstanceCustomNameResult {
+  customName: string | null
 }
 
 export class InvalidCollectionResponseError extends Error {
@@ -338,6 +348,29 @@ function validateAddedImages(value: unknown): AddCollectionInstanceImagesResult 
   return { images: value.images.map(validateDetailImage) }
 }
 
+function validateUpdatedCustomName(
+  value: unknown,
+): UpdateCollectionInstanceCustomNameResult {
+  if (!isRecord(value)) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  const { customName } = value
+
+  if (
+    customName !== null
+    && (
+      !isNonEmptyString(customName)
+      || customName !== customName.trim()
+      || customName.length > MAX_COLLECTION_CUSTOM_NAME_LENGTH
+    )
+  ) {
+    throw new InvalidCollectionResponseError()
+  }
+
+  return { customName }
+}
+
 function assertOptions(options: GetCollectionGroupsOptions): void {
   if (!options.accessToken.trim()) {
     throw new TypeError('An access token is required')
@@ -550,4 +583,41 @@ export async function removeCollectionInstance(
       signal: options.signal,
     },
   )
+}
+
+export async function updateCollectionInstanceCustomName(
+  options: UpdateCollectionInstanceCustomNameOptions,
+): Promise<UpdateCollectionInstanceCustomNameResult> {
+  assertInstanceRequestOptions(options)
+
+  const customName = options.customName === null
+    ? null
+    : options.customName.trim()
+
+  if (customName !== null && customName.length === 0) {
+    throw new RangeError('A custom name cannot be empty')
+  }
+
+  if (
+    customName !== null
+    && customName.length > MAX_COLLECTION_CUSTOM_NAME_LENGTH
+  ) {
+    throw new RangeError(
+      `A custom name must contain at most ${MAX_COLLECTION_CUSTOM_NAME_LENGTH} characters`,
+    )
+  }
+
+  const response = await apiRequest<unknown>(
+    `/instances-product/${encodeURIComponent(options.instanceId)}/custom-name`,
+    {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${options.accessToken}`,
+      },
+      body: { customName },
+      signal: options.signal,
+    },
+  )
+
+  return validateUpdatedCustomName(response)
 }

@@ -43,6 +43,7 @@ import {
 } from './dto/retrieval/query-client-collection.dto';
 import { QueryOrdersDto } from './dto/retrieval/query-orders.dto';
 import { SupabaseWebhookDto } from './dto/supabase-instance-webhook.dto';
+import { UpdateInstanceCustomNameDto } from './dto/update-instance-custom-name.dto';
 import { UpdateInstanceStatusDto } from './dto/update-instance-status.dto';
 import { WebhookSecretGuard } from './guards/webhook-secret.guard';
 
@@ -168,6 +169,20 @@ export class ClientsProductsInstancesController {
       instanceId,
       imageId,
       user.userId,
+    );
+  }
+
+  @Roles(Role.Client)
+  @Patch(':id/custom-name')
+  async updateClientCollectionInstanceCustomName(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() request: UpdateInstanceCustomNameDto,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<{ customName: string | null }> {
+    return this.clientsProductsInstancesService.updateCustomName(
+      id,
+      user.userId,
+      request.customName,
     );
   }
 

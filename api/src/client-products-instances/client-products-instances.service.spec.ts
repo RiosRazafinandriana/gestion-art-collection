@@ -14,6 +14,7 @@ function createService() {
     findById: jest.fn(),
     archiveOwnedActiveInstance: jest.fn(),
     findOwnedImage: jest.fn(),
+    updateCustomName: jest.fn(),
     updateStatus: jest.fn(),
   };
   const imagesStorage = {
@@ -165,6 +166,95 @@ describe('ClientsProductsInstancesService', () => {
         ),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(imagesStorage.remove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateCustomName', () => {
+    it('updates the custom name of an owned active instance', async () => {
+      const { service, instancesRepository } = createService();
+      instancesRepository.findById.mockResolvedValue({
+        status: InstancesStatus.ACTIVE,
+        archived_at: null,
+      });
+      instancesRepository.updateCustomName.mockResolvedValue(true);
+
+      await expect(
+        service.updateCustomName(INSTANCE_ID, CLIENT_ID, 'My Medusa'),
+      ).resolves.toEqual({ customName: 'My Medusa' });
+
+      expect(instancesRepository.updateCustomName).toHaveBeenCalledWith(
+        INSTANCE_ID,
+        CLIENT_ID,
+        'My Medusa',
+      );
+    });
+
+    it('restores the product name by storing null', async () => {
+      const { service, instancesRepository } = createService();
+      instancesRepository.findById.mockResolvedValue({
+        status: InstancesStatus.ACTIVE,
+        archived_at: null,
+      });
+      instancesRepository.updateCustomName.mockResolvedValue(true);
+
+      await expect(
+        service.updateCustomName(INSTANCE_ID, CLIENT_ID, null),
+      ).resolves.toEqual({ customName: null });
+      expect(instancesRepository.updateCustomName).toHaveBeenCalledWith(
+        INSTANCE_ID,
+        CLIENT_ID,
+        null,
+      );
+    });
+
+    it('returns 404 when the client does not own the instance', async () => {
+      const { service, instancesRepository } = createService();
+      instancesRepository.findById.mockResolvedValue(null);
+
+      await expect(
+        service.updateCustomName(INSTANCE_ID, CLIENT_ID, 'My Medusa'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(instancesRepository.updateCustomName).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      {
+        status: InstancesStatus.PENDING,
+        archived_at: null,
+      },
+      {
+        status: InstancesStatus.IN_PROGRESS,
+        archived_at: null,
+      },
+      {
+        status: InstancesStatus.CANCELLED,
+        archived_at: null,
+      },
+      {
+        status: InstancesStatus.ACTIVE,
+        archived_at: NOW,
+      },
+    ])('refuses to update an unavailable instance', async (instance) => {
+      const { service, instancesRepository } = createService();
+      instancesRepository.findById.mockResolvedValue(instance);
+
+      await expect(
+        service.updateCustomName(INSTANCE_ID, CLIENT_ID, 'My Medusa'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(instancesRepository.updateCustomName).not.toHaveBeenCalled();
+    });
+
+    it('returns 409 when the instance state changes concurrently', async () => {
+      const { service, instancesRepository } = createService();
+      instancesRepository.findById.mockResolvedValue({
+        status: InstancesStatus.ACTIVE,
+        archived_at: null,
+      });
+      instancesRepository.updateCustomName.mockResolvedValue(false);
+
+      await expect(
+        service.updateCustomName(INSTANCE_ID, CLIENT_ID, 'My Medusa'),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
   });
 

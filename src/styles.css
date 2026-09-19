@@ -2843,6 +2843,128 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   font-weight: 300;
 }
 
+.client-instance-custom-name-display {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.client-instance-custom-name-display > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.client-instance-custom-name-display small {
+  display: block;
+  margin-top: 3px;
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: .02em;
+}
+
+.client-instance-custom-name-form {
+  display: grid;
+  gap: 8px;
+}
+
+.client-instance-custom-name-form label {
+  color: #e0d9cf;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.client-instance-custom-name-form input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid rgba(184, 124, 37, .42);
+  border-radius: 4px;
+  outline: none;
+  color: var(--admin-ivory);
+  background: rgba(5, 6, 6, .72);
+  font: inherit;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.client-instance-custom-name-form input:focus-visible {
+  border-color: var(--admin-gold);
+  box-shadow: 0 0 0 3px rgba(184, 124, 37, .14);
+}
+
+.client-instance-custom-name-form input[aria-invalid="true"] {
+  border-color: rgba(224, 55, 47, .72);
+}
+
+.client-instance-custom-name-form input:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+.client-instance-custom-name-hint {
+  color: var(--admin-muted);
+  font-size: 10px;
+  text-align: right;
+}
+
+.client-instance-custom-name-error {
+  color: #f0b1aa;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.client-instance-custom-name-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.client-instance-name-button {
+  display: inline-flex;
+  min-height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid rgba(184, 124, 37, .34);
+  border-radius: 4px;
+  color: #cfc6bc;
+  background: rgba(184, 124, 37, .04);
+  font-size: 10px;
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease, background-color .18s ease;
+}
+
+.client-instance-name-button:hover:not(:disabled) {
+  border-color: rgba(211, 154, 67, .74);
+  color: var(--admin-ivory);
+  background: rgba(112, 72, 21, .14);
+}
+
+.client-instance-name-button:disabled {
+  cursor: not-allowed;
+  opacity: .46;
+}
+
+.client-instance-name-button svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.6;
+}
+
+.client-instance-name-button--primary {
+  border-color: #b3731c;
+  color: #e2ae54;
+  background: rgba(112, 72, 21, .1);
+}
+
+.client-instance-name-button--restore {
+  color: #d8ba86;
+}
+
 .client-instance-photos {
   margin-top: 18px;
   padding: 24px 27px 25px;
@@ -3659,6 +3781,24 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     padding: 14px 0;
+  }
+
+  .client-instance-custom-name-display {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .client-instance-custom-name-display .client-instance-name-button {
+    align-self: flex-start;
+  }
+
+  .client-instance-custom-name-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .client-instance-custom-name-actions .client-instance-name-button {
+    width: 100%;
   }
 
   .client-instance-section-header {
