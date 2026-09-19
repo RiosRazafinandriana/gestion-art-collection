@@ -105,7 +105,7 @@ function ClientSidebar({ isOpen, onClose }: ClientSidebarProps) {
         ))}
       </nav>
 
-      <div className="admin-sidebar__footer client-sidebar__footer">
+      <div className="admin-sidebar__footer admin-sidebar__footer--logout-only">
         <div className="admin-sidebar__footer-rule" aria-hidden="true" />
         <button
           className="admin-sidebar__link admin-sidebar__logout"

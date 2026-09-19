@@ -314,7 +314,6 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
 .admin-sidebar__link[aria-disabled='true'],
 .admin-sidebar__link[aria-current='page'],
-.admin-sidebar__profile[aria-disabled='true'],
 .admin-tab[aria-disabled='true'],
 .admin-action-button[aria-disabled='true'] {
   cursor: default;
@@ -364,8 +363,8 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   background: var(--admin-line);
 }
 
-.admin-sidebar__settings {
-  margin: 16px -2px;
+.admin-sidebar__footer--logout-only {
+  padding-bottom: 34px;
 }
 
 .admin-sidebar__logout {
@@ -376,59 +375,6 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .admin-sidebar__logout:disabled {
   cursor: wait;
   opacity: .6;
-}
-
-.admin-sidebar__profile {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 18px;
-  gap: 13px;
-  align-items: center;
-  min-height: 74px;
-  padding: 14px 0 0;
-  border: 0;
-  color: var(--admin-ivory);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.admin-sidebar__profile-avatar {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 1px solid rgba(190, 129, 41, .5);
-  border-radius: 50%;
-  color: var(--admin-gold);
-  font: 500 23px/1 'Cormorant Garamond', serif;
-}
-
-.admin-sidebar__profile-copy {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-}
-
-.admin-sidebar__profile-copy strong {
-  overflow: hidden;
-  color: #e7e0d6;
-  font-size: 13px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-sidebar__profile-copy small {
-  overflow: hidden;
-  color: #918a84;
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-sidebar__profile > svg {
-  width: 17px;
-  color: #ddd4c8;
 }
 
 .admin-sidebar-toggle {
@@ -2141,10 +2087,6 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 }
 
 /* Client collection -------------------------------------------------------- */
-.client-sidebar__footer {
-  padding-bottom: 34px;
-}
-
 .client-collection-page {
   max-width: 1500px;
   margin: 0 auto;

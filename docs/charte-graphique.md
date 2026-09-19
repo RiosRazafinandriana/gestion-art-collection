@@ -352,7 +352,7 @@ Sur grand écran, le shell repose sur deux zones :
 
 La barre latérale emploie un fond noir neutre, des accents bronze et un séparateur métier fin. Elle réunit le logo officiel, un libellé de contexte séparé, la navigation principale et une zone de pied. Le contexte est nommé « Représentant » dans l’administration et « Client » dans l’espace collection ; il ne constitue pas une variante du logo. L’entrée active associe une surface bronze discrète, un accent doré et un contraste de texte renforcé ; l’état courant ne repose donc pas sur la couleur seule.
 
-La barre latérale du représentant ajoute les réglages et une zone de profil. La barre latérale client présente « Ma collection » et « Mes commandes », puis la déconnexion en pied. Une destination client non implémentée conserve sa place et suit le traitement des destinations indisponibles décrit ci-dessous.
+La barre latérale du représentant présente « Clients » et « Commandes ». La barre latérale client présente « Ma collection » et « Mes commandes ». Dans les deux espaces, la déconnexion est isolée en pied sous un séparateur. Une destination non implémentée conserve sa place et suit le traitement des destinations indisponibles décrit ci-dessous.
 
 Les contrôles de navigation utilisent des icônes Lucide accompagnées d’un libellé. Les destinations disponibles sont des liens exposant la page courante. Les destinations non disponibles restent des boutons avec `aria-disabled="true"`, sans action, mais accessibles au clavier et dotés d’un focus visible.
 
