@@ -17,7 +17,7 @@ function PageShell({ children, isLogin = false, onBack }: PageShellProps) {
           <span><strong>Retour</strong><small>Page précédente</small></span>
         </button>
       )}
-      <button className="locale" type="button" aria-label="Choisir la langue"><span>FR</span><span aria-hidden="true">⌄</span></button>
+      {/* <button className="locale" type="button" aria-label="Choisir la langue"><span>FR</span><span aria-hidden="true">⌄</span></button> */}
 
       <section className={`stage ${isLogin ? 'stage--login' : ''}`}>
         {children}
