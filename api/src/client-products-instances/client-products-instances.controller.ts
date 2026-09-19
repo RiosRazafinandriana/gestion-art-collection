@@ -171,6 +171,19 @@ export class ClientsProductsInstancesController {
     );
   }
 
+  @Roles(Role.Client)
+  @Delete('collection/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async archiveClientCollectionInstance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<void> {
+    await this.clientsProductsInstancesService.archiveClientCollectionInstance(
+      id,
+      user.userId,
+    );
+  }
+
   @Roles(Role.Admin, Role.Client)
   @Patch(':id/status')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -73,7 +73,16 @@ CREATE TABLE medusa_collection_client_product_instance (
     custom_name VARCHAR(255),
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ,
-    CONSTRAINT medusa_collection_client_product_instance_status_check CHECK (status IN ('pending', 'in_progress', 'active', 'inactive')),
+    archived_at TIMESTAMPTZ,
+    CONSTRAINT medusa_collection_client_product_instance_status_check CHECK (status IN ('pending', 'in_progress', 'active', 'cancelled')),
+    CONSTRAINT medusa_collection_client_product_instance_archive_check
+    CHECK (
+      archived_at IS NULL
+      OR (
+        status = 'active'
+        AND archived_at >= created_at
+      )
+    ),
     CONSTRAINT medusa_collection_client_product_instance_source_index_check CHECK (source_line_index >= 0),
     CONSTRAINT medusa_collection_client_product_instance_source_unique UNIQUE (source_record_id, source_line_index),
     CONSTRAINT medusa_collection_client_product_instance_custom_name_check
@@ -104,8 +113,8 @@ ON medusa_collection_client_product_instance_images(instance_id);
 CREATE INDEX medusa_collection_client_product_instance_client_created_idx
 ON medusa_collection_client_product_instance(client_id, created_at DESC, id DESC);
 
-CREATE INDEX medusa_collection_client_product_instance_client_status_idx
-ON medusa_collection_client_product_instance(client_id, status);
+CREATE INDEX medusa_collection_client_product_instance_client_status_archived_idx
+ON medusa_collection_client_product_instance(client_id, status, archived_at);
 
 -- ===========================================================================
 -- INITIAL DATA

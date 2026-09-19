@@ -18,7 +18,7 @@ export class ClientOrderStatusCountsDto {
   pending!: number;
   in_progress!: number;
   active!: number;
-  inactive!: number;
+  cancelled!: number;
 }
 
 export class PaginatedClientOrdersDto {

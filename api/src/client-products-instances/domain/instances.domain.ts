@@ -4,7 +4,7 @@ export enum InstancesStatus {
   PENDING = 'pending',
   IN_PROGRESS = 'in_progress',
   ACTIVE = 'active',
-  INACTIVE = 'inactive',
+  CANCELLED = 'cancelled',
 }
 
 export const ALLOWED_STATUS_TRANSITIONS: Record<
@@ -14,20 +14,20 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<
   [Role.Admin]: {
     [InstancesStatus.PENDING]: [
       InstancesStatus.IN_PROGRESS,
-      InstancesStatus.INACTIVE,
+      InstancesStatus.CANCELLED,
     ],
     [InstancesStatus.IN_PROGRESS]: [
       InstancesStatus.ACTIVE,
-      InstancesStatus.INACTIVE,
+      InstancesStatus.CANCELLED,
     ],
     [InstancesStatus.ACTIVE]: [],
-    [InstancesStatus.INACTIVE]: [],
+    [InstancesStatus.CANCELLED]: [],
   },
 
   [Role.Client]: {
-    [InstancesStatus.PENDING]: [InstancesStatus.INACTIVE],
-    [InstancesStatus.IN_PROGRESS]: [InstancesStatus.INACTIVE],
-    [InstancesStatus.ACTIVE]: [InstancesStatus.INACTIVE],
-    [InstancesStatus.INACTIVE]: [],
+    [InstancesStatus.PENDING]: [InstancesStatus.CANCELLED],
+    [InstancesStatus.IN_PROGRESS]: [InstancesStatus.CANCELLED],
+    [InstancesStatus.ACTIVE]: [],
+    [InstancesStatus.CANCELLED]: [],
   },
 };
