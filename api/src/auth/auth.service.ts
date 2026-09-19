@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import type { Role } from '../common/auth/role.enum';
 import { UserStatus } from '../common/auth/user-status.enum';
@@ -122,6 +126,33 @@ export class AuthService {
     }
 
     await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    const user = await this.usersRepository.findById(userId);
+    const currentPasswordMatches = await this.passwordMatches(
+      currentPassword,
+      user?.passwordHash ?? INVALID_PASSWORD_HASH,
+    );
+
+    if (!user || !currentPasswordMatches) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    if (newPassword === currentPassword) {
+      throw new BadRequestException(
+        'New password must be different from current password',
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS);
+
+    await this.usersRepository.updatePassword(userId, passwordHash);
+    await this.sessionsRepository.revokeAllSessionsForUser(userId);
   }
 
   private async passwordMatches(

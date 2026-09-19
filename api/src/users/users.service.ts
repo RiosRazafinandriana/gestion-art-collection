@@ -1,12 +1,65 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { CurrentUserProfileDto } from './dto/retrieval/current-user-profile.dto';
 import { PaginatedUsersRetrievedByStatusDto } from './dto/retrieval/users-retrieved-by-status.dto';
 import { QueryClientsByStatusDto } from './dto/retrieval/query-clients-by-status.dto';
+import { UpdateCurrentUserDto } from './dto/update-current-user.dto';
 import { RegistrationDecisionDto } from './dto/validateRegistration/registration-decision.dto';
 import { UsersRepository } from './users.repository';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
+
+  async getCurrentProfile(userId: string): Promise<CurrentUserProfileDto> {
+    const user = await this.usersRepository.findProfileById(userId);
+
+    if (!user || !user.role) {
+      throw new NotFoundException('User profile not found');
+    }
+
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+    };
+  }
+
+  async updateCurrentProfile(
+    userId: string,
+    dto: UpdateCurrentUserDto,
+  ): Promise<CurrentUserProfileDto> {
+    if (
+      dto.first_name === undefined &&
+      dto.last_name === undefined &&
+      dto.email === undefined
+    ) {
+      throw new BadRequestException('At least one profile field is required');
+    }
+
+    const user = await this.usersRepository.updateProfile(userId, {
+      firstName: dto.first_name?.trim(),
+      lastName: dto.last_name?.trim(),
+      email: dto.email?.trim().toLowerCase(),
+    });
+
+    if (!user.role) {
+      throw new NotFoundException('User profile not found');
+    }
+
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+    };
+  }
 
   async findClientsByStatus(
     queryDto: QueryClientsByStatusDto,

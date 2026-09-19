@@ -1,0 +1,99 @@
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
+import { Role } from '../common/auth/role.enum';
+import { UserStatus } from '../common/auth/user-status.enum';
+import type { UsersRepository } from '../users/users.repository';
+import type { AuthSessionsRepository } from './auth-sessions.repository';
+import { AuthService } from './auth.service';
+import type { AuthTokenService } from './auth-token.service';
+
+const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+function createService() {
+  const usersRepository = {
+    findById: jest.fn(),
+    updatePassword: jest.fn(),
+  };
+  const sessionsRepository = {
+    revokeAllSessionsForUser: jest.fn(),
+  };
+
+  return {
+    usersRepository,
+    sessionsRepository,
+    service: new AuthService(
+      usersRepository as unknown as UsersRepository,
+      sessionsRepository as unknown as AuthSessionsRepository,
+      {} as AuthTokenService,
+    ),
+  };
+}
+
+describe('AuthService changePassword', () => {
+  it('hashes the new password and revokes every session', async () => {
+    const { usersRepository, sessionsRepository, service } = createService();
+    const currentPassword = 'old-password';
+    const currentHash = await bcrypt.hash(currentPassword, 4);
+    usersRepository.findById.mockResolvedValue({
+      id: USER_ID,
+      passwordHash: currentHash,
+      status: UserStatus.Active,
+      role: Role.Client,
+    });
+    usersRepository.updatePassword.mockResolvedValue(undefined);
+    sessionsRepository.revokeAllSessionsForUser.mockResolvedValue(undefined);
+
+    await service.changePassword(USER_ID, currentPassword, 'new-password');
+
+    expect(usersRepository.updatePassword).toHaveBeenCalledTimes(1);
+    const [, storedHash] = usersRepository.updatePassword.mock.calls[0] as [
+      string,
+      string,
+    ];
+    expect(storedHash).toMatch(/^\$2[aby]\$12\$/);
+    await expect(bcrypt.compare('new-password', storedHash)).resolves.toBe(
+      true,
+    );
+    expect(sessionsRepository.revokeAllSessionsForUser).toHaveBeenCalledWith(
+      USER_ID,
+    );
+    expect(
+      usersRepository.updatePassword.mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      sessionsRepository.revokeAllSessionsForUser.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('rejects an incorrect current password without writing', async () => {
+    const { usersRepository, sessionsRepository, service } = createService();
+    usersRepository.findById.mockResolvedValue({
+      id: USER_ID,
+      passwordHash: await bcrypt.hash('old-password', 4),
+      status: UserStatus.Active,
+      role: Role.Client,
+    });
+
+    await expect(
+      service.changePassword(USER_ID, 'wrong-password', 'new-password'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(usersRepository.updatePassword).not.toHaveBeenCalled();
+    expect(sessionsRepository.revokeAllSessionsForUser).not.toHaveBeenCalled();
+  });
+
+  it('rejects reusing the current password', async () => {
+    const { usersRepository, sessionsRepository, service } = createService();
+    const password = 'same-password';
+    usersRepository.findById.mockResolvedValue({
+      id: USER_ID,
+      passwordHash: await bcrypt.hash(password, 4),
+      status: UserStatus.Active,
+      role: Role.Client,
+    });
+
+    await expect(
+      service.changePassword(USER_ID, password, password),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(usersRepository.updatePassword).not.toHaveBeenCalled();
+    expect(sessionsRepository.revokeAllSessionsForUser).not.toHaveBeenCalled();
+  });
+});

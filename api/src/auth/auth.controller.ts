@@ -1,4 +1,11 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { Role } from '../common/auth/role.enum';
 import { AuthService } from './auth.service';
 import type { AuthPrincipal } from './auth.types';
@@ -8,6 +15,7 @@ import { Roles } from './decorators/roles.decorator';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SignInDto } from './dto/signin.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -46,4 +54,18 @@ export class AuthController {
   logout(@Body() request: RefreshTokenDto, @CurrentUser() user: AuthPrincipal) {
     return this.authService.logout(request.refresh_token, user.userId);
   }
-} 
+
+  @Roles(Role.Admin, Role.Client)
+  @Patch('password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  changePassword(
+    @Body() request: ChangePasswordDto,
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<void> {
+    return this.authService.changePassword(
+      user.userId,
+      request.current_password,
+      request.new_password,
+    );
+  }
+}

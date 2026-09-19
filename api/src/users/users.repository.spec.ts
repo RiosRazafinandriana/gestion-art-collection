@@ -68,6 +68,101 @@ describe('UsersRepository', () => {
     jest.useRealTimers();
   });
 
+  describe('current user profile', () => {
+    const profileRow = {
+      id: USER_ID,
+      first_name: 'Marie',
+      last_name: 'Dupont',
+      email: 'marie@example.com',
+      role: { name: Role.Client },
+    };
+
+    it('retrieves a public profile without selecting the password', async () => {
+      const profileBuilder = createQueryBuilder({
+        data: profileRow,
+        error: null,
+      });
+      const { repository } = createRepository(profileBuilder);
+
+      await expect(repository.findProfileById(USER_ID)).resolves.toEqual({
+        id: USER_ID,
+        firstName: 'Marie',
+        lastName: 'Dupont',
+        email: 'marie@example.com',
+        role: Role.Client,
+      });
+      expect(profileBuilder.select).toHaveBeenCalledWith(
+        expect.not.stringContaining('password'),
+      );
+      expect(profileBuilder.eq).toHaveBeenCalledWith('id', USER_ID);
+    });
+
+    it('updates only supported profile columns and the timestamp', async () => {
+      const updateBuilder = createQueryBuilder({
+        data: {
+          ...profileRow,
+          first_name: 'Jeanne',
+          email: 'jeanne@example.com',
+        },
+        error: null,
+      });
+      const { repository } = createRepository(updateBuilder);
+
+      await expect(
+        repository.updateProfile(USER_ID, {
+          firstName: 'Jeanne',
+          email: 'jeanne@example.com',
+        }),
+      ).resolves.toMatchObject({
+        firstName: 'Jeanne',
+        email: 'jeanne@example.com',
+      });
+      expect(updateBuilder.update).toHaveBeenCalledWith({
+        first_name: 'Jeanne',
+        email: 'jeanne@example.com',
+        updated_at: NOW,
+      });
+      expect(updateBuilder.eq).toHaveBeenCalledWith('id', USER_ID);
+    });
+
+    it('returns 409 when the updated email is already in use', async () => {
+      const updateBuilder = createQueryBuilder({
+        data: null,
+        error: { code: '23505', message: 'duplicate email' },
+      });
+      const { repository } = createRepository(updateBuilder);
+
+      await expect(
+        repository.updateProfile(USER_ID, { email: 'existing@example.com' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('returns 404 when the profile disappears during the update', async () => {
+      const updateBuilder = createQueryBuilder({ data: null, error: null });
+      const { repository } = createRepository(updateBuilder);
+
+      await expect(
+        repository.updateProfile(USER_ID, { firstName: 'Jeanne' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('updates the password hash and timestamp without returning it', async () => {
+      const updateBuilder = createQueryBuilder({
+        data: { id: USER_ID },
+        error: null,
+      });
+      const { repository } = createRepository(updateBuilder);
+
+      await repository.updatePassword(USER_ID, 'new-password-hash');
+
+      expect(updateBuilder.update).toHaveBeenCalledWith({
+        password: 'new-password-hash',
+        updated_at: NOW,
+      });
+      expect(updateBuilder.select).toHaveBeenCalledWith('id');
+    });
+  });
+
   describe('processRegistrationDecision', () => {
     it.each([
       {
