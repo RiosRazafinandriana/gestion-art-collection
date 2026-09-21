@@ -1,4 +1,11 @@
-import { LayoutGrid, LogOut, ShoppingBag, X, type LucideIcon } from 'lucide-react'
+import {
+  CircleUserRound,
+  LayoutGrid,
+  LogOut,
+  ShoppingBag,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
@@ -31,7 +38,9 @@ function ClientNavigationLink({
   if (item.to) {
     return (
       <NavLink
-        className={({ isActive }) => `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`}
+        className={({ isActive }) =>
+          `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+        }
         to={item.to}
         onClick={onNavigate}
       >
@@ -101,11 +110,25 @@ function ClientSidebar({ isOpen, onClose }: ClientSidebarProps) {
 
       <nav className="admin-sidebar__nav" aria-label="Navigation principale">
         {navigationItems.map((item) => (
-          <ClientNavigationLink key={item.label} item={item} onNavigate={onClose} />
+          <ClientNavigationLink
+            key={item.label}
+            item={item}
+            onNavigate={onClose}
+          />
         ))}
       </nav>
 
-      <div className="admin-sidebar__footer admin-sidebar__footer--logout-only">
+      <div className="admin-sidebar__footer">
+        <NavLink
+          className={({ isActive }) =>
+            `admin-sidebar__link admin-sidebar__account ${isActive ? 'admin-sidebar__link--active' : ''}`
+          }
+          to="/client/account"
+          onClick={onClose}
+        >
+          <CircleUserRound aria-hidden="true" />
+          <span>Mon compte</span>
+        </NavLink>
         <div className="admin-sidebar__footer-rule" aria-hidden="true" />
         <button
           className="admin-sidebar__link admin-sidebar__logout"

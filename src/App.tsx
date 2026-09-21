@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import RequireRole from './auth/RequireRole'
 import { AccountPendingScreen } from './components/auth/AccountPendingScreen'
+import AccountPage from './pages/AccountPage'
 import AdminPage from './pages/AdminPage'
 import AdminOrdersPage from './pages/AdminOrdersPage'
 import ClientCollectionGroupPage from './pages/ClientCollectionGroupPage'
@@ -15,9 +16,15 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<PortalChooserPage />} />
-      <Route path="/client" element={<LoginPage key="client" portal="client" />} />
+      <Route
+        path="/client"
+        element={<LoginPage key="client" portal="client" />}
+      />
       <Route path="/client/register" element={<RegisterPage />} />
-      <Route path="/representative" element={<LoginPage key="representative" portal="representative" />} />
+      <Route
+        path="/representative"
+        element={<LoginPage key="representative" portal="representative" />}
+      />
       <Route
         path="/client/collection"
         element={
@@ -51,6 +58,14 @@ function App() {
         }
       />
       <Route
+        path="/client/account"
+        element={
+          <RequireRole role="client">
+            <AccountPage role="client" />
+          </RequireRole>
+        }
+      />
+      <Route
         path="/client/dashboard"
         element={<Navigate to="/client/collection" replace />}
       />
@@ -67,6 +82,14 @@ function App() {
         element={
           <RequireRole role="admin">
             <AdminOrdersPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/admin/account"
+        element={
+          <RequireRole role="admin">
+            <AccountPage role="admin" />
           </RequireRole>
         }
       />

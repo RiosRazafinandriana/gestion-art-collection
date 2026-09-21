@@ -1,4 +1,5 @@
 import {
+  CircleUserRound,
   LogOut,
   ShoppingBag,
   UsersRound,
@@ -25,13 +26,21 @@ const managementItems: NavigationItem[] = [
   { label: 'Commandes', icon: ShoppingBag, to: '/admin/orders' },
 ]
 
-function NavigationItemLink({ item, onNavigate }: { item: NavigationItem; onNavigate: () => void }) {
+function NavigationItemLink({
+  item,
+  onNavigate,
+}: {
+  item: NavigationItem
+  onNavigate: () => void
+}) {
   const Icon = item.icon
 
   if (item.to) {
     return (
       <NavLink
-        className={({ isActive }) => `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`}
+        className={({ isActive }) =>
+          `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+        }
         to={item.to}
         onClick={onNavigate}
       >
@@ -102,11 +111,25 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       <nav className="admin-sidebar__nav" aria-label="Navigation principale">
         <p className="admin-sidebar__section-label">Gestion</p>
         {managementItems.map((item) => (
-          <NavigationItemLink key={item.label} item={item} onNavigate={onClose} />
+          <NavigationItemLink
+            key={item.label}
+            item={item}
+            onNavigate={onClose}
+          />
         ))}
       </nav>
 
-      <div className="admin-sidebar__footer admin-sidebar__footer--logout-only">
+      <div className="admin-sidebar__footer">
+        <NavLink
+          className={({ isActive }) =>
+            `admin-sidebar__link admin-sidebar__account ${isActive ? 'admin-sidebar__link--active' : ''}`
+          }
+          to="/admin/account"
+          onClick={onClose}
+        >
+          <CircleUserRound aria-hidden="true" />
+          <span>Mon compte</span>
+        </NavLink>
         <div className="admin-sidebar__footer-rule" aria-hidden="true" />
         <button
           className="admin-sidebar__link admin-sidebar__logout"
