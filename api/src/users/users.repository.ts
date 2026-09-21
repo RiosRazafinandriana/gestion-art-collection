@@ -19,6 +19,8 @@ const USER_AUTH_SELECTION =
   'id, password, status, role:medusa_collection_roles(name)';
 const USER_PROFILE_SELECTION =
   'id, first_name, last_name, email, role:medusa_collection_roles(name)';
+const PASSWORD_RESET_CANDIDATE_SELECTION =
+  'id, first_name, email, status, role:medusa_collection_roles(name)';
 
 interface UserAuthRow {
   id: string;
@@ -47,6 +49,22 @@ export interface UserProfileRecord {
   firstName: string;
   lastName: string;
   email: string;
+  role: Role | null;
+}
+
+interface PasswordResetCandidateRow {
+  id: string;
+  first_name: string;
+  email: string;
+  status: unknown;
+  role: { name: string } | null;
+}
+
+export interface PasswordResetCandidate {
+  id: string;
+  firstName: string;
+  email: string;
+  status: UserStatus | null;
   role: Role | null;
 }
 
@@ -132,6 +150,36 @@ export class UsersRepository {
 
     const user = data as unknown as UserAuthRow | null;
     return user ? this.toAuthRecord(user) : null;
+  }
+
+  async findPasswordResetCandidateByEmail(
+    email: string,
+  ): Promise<PasswordResetCandidate | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select(PASSWORD_RESET_CANDIDATE_SELECTION)
+      .eq('email', email)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to retrieve password reset candidate',
+      );
+    }
+
+    const user = data as unknown as PasswordResetCandidateRow | null;
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      firstName: user.first_name,
+      email: user.email,
+      status: isUserStatus(user.status) ? user.status : null,
+      role: isRole(user.role?.name) ? user.role.name : null,
+    };
   }
 
   async findProfileById(id: string): Promise<UserProfileRecord | null> {

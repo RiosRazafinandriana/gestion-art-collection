@@ -5,7 +5,9 @@ import {
   HttpStatus,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { Role } from '../common/auth/role.enum';
 import { AuthService } from './auth.service';
 import type { AuthPrincipal } from './auth.types';
@@ -16,10 +18,16 @@ import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SignInDto } from './dto/signin.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { PasswordResetService } from './password-reset/password-reset.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly passwordResetService: PasswordResetService,
+  ) {}
 
   @Public()
   @Post('register')
@@ -38,6 +46,31 @@ export class AuthController {
       request.email,
       request.password,
       request.expected_role,
+    );
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
+  @HttpCode(HttpStatus.ACCEPTED)
+  async forgotPassword(@Body() request: ForgotPasswordDto) {
+    await this.passwordResetService.requestPasswordReset(request.email);
+
+    return {
+      message: 'If an active account exists, a reset email has been sent',
+    };
+  }
+
+  @Public()
+  @Post('reset-password')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  resetPassword(@Body() request: ResetPasswordDto): Promise<void> {
+    return this.passwordResetService.resetPassword(
+      request.token,
+      request.new_password,
     );
   }
 

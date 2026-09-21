@@ -154,7 +154,11 @@ function LoginPage({ portal }: { portal: Portal }) {
                 {showPassword ? <EyeOff /> : <Eye />}
               </button>
             </div>
-            <button className="forgot" type="button">
+            <button
+              className="forgot"
+              type="button"
+              onClick={() => navigate(`/${portal}/forgot-password`)}
+            >
               Mot de passe oublié ?
             </button>
             <button

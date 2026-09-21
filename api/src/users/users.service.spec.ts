@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Role } from '../common/auth/role.enum';
+import type { PasswordResetTokensRepository } from '../auth/password-reset/password-reset-tokens.repository';
 import type { UsersRepository } from './users.repository';
 import { UsersService } from './users.service';
 
@@ -10,10 +11,17 @@ function createService() {
     findProfileById: jest.fn(),
     updateProfile: jest.fn(),
   };
+  const passwordResetTokensRepository = {
+    deleteForUser: jest.fn(),
+  };
 
   return {
     repository,
-    service: new UsersService(repository as unknown as UsersRepository),
+    passwordResetTokensRepository,
+    service: new UsersService(
+      repository as unknown as UsersRepository,
+      passwordResetTokensRepository as unknown as PasswordResetTokensRepository,
+    ),
   };
 }
 
@@ -44,7 +52,8 @@ describe('UsersService profile management', () => {
   });
 
   it('normalizes and updates only supported profile fields', async () => {
-    const { repository, service } = createService();
+    const { repository, passwordResetTokensRepository, service } =
+      createService();
     repository.updateProfile.mockResolvedValue({
       ...profile,
       firstName: 'Jeanne',
@@ -66,6 +75,9 @@ describe('UsersService profile management', () => {
       lastName: undefined,
       email: 'jeanne@example.com',
     });
+    expect(passwordResetTokensRepository.deleteForUser).toHaveBeenCalledWith(
+      USER_ID,
+    );
   });
 
   it('rejects an empty profile update', async () => {
@@ -75,5 +87,18 @@ describe('UsersService profile management', () => {
       service.updateCurrentProfile(USER_ID, {}),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(repository.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('keeps reset tokens when the email address is not being changed', async () => {
+    const { repository, passwordResetTokensRepository, service } =
+      createService();
+    repository.updateProfile.mockResolvedValue({
+      ...profile,
+      firstName: 'Jeanne',
+    });
+
+    await service.updateCurrentProfile(USER_ID, { first_name: 'Jeanne' });
+
+    expect(passwordResetTokensRepository.deleteForUser).not.toHaveBeenCalled();
   });
 });

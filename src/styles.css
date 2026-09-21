@@ -81,6 +81,15 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .field-error { color: #e99a91; font-size: 11px; line-height: 1.4; margin: -10px 0 13px; }
 .form-error { color: #f0b1aa; background: rgba(112,33,28,.28); border: 1px solid rgba(213,101,91,.48); border-radius: 5px; font-size: 11px; line-height: 1.5; margin: 5px 0 15px; padding: 10px 12px; text-align: center; }
 .form-success { color: #a8dfb0; background: rgba(31,82,39,.2); border: 1px solid rgba(61,146,75,.58); border-radius: 5px; font-size: 11px; line-height: 1.5; margin: 0 0 15px; padding: 10px 12px; text-align: center; }
+.auth-recovery-view > h1 { font-size: clamp(44px, 3.7vw, 56px); }
+.auth-recovery-card { padding-top: 32px; }
+.auth-recovery-intro { margin: 0 0 20px; color: #c5b9a9; font-size: 12px; line-height: 1.65; text-align: center; }
+.auth-recovery-result { position: relative; z-index: 1; }
+.auth-recovery-result .form-success,
+.auth-recovery-result .form-error { margin-bottom: 20px; font-size: 12px; line-height: 1.65; }
+.auth-recovery-secondary { display: block; margin: 17px auto 0; padding: 0; border: 0; color: var(--gold-light); background: none; font-size: 11px; text-decoration: underline; cursor: pointer; }
+.auth-recovery-secondary:hover { color: var(--ivory); }
+.auth-recovery-result :where(.form-success, .form-error):focus { outline: 2px solid var(--gold); outline-offset: 3px; }
 .demo-message { color: var(--gold-light); text-align: center; font-size: 10px; margin: 10px 0 0; }
 .create-account .ornament-rule { max-width: 100%; width: 100%; margin: 26px 0 19px; }
 .create-account p { text-align: center; margin: 0 0 10px; color: #bdb2a4; font-size: 11px; }

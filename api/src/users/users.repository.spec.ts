@@ -163,6 +163,39 @@ describe('UsersRepository', () => {
     });
   });
 
+  describe('password reset candidate', () => {
+    it('retrieves only the fields required by password reset', async () => {
+      const candidateBuilder = createQueryBuilder({
+        data: {
+          id: USER_ID,
+          first_name: 'Marie',
+          email: 'marie@example.com',
+          status: UserStatus.Active,
+          role: { name: Role.Client },
+        },
+        error: null,
+      });
+      const { repository } = createRepository(candidateBuilder);
+
+      await expect(
+        repository.findPasswordResetCandidateByEmail('marie@example.com'),
+      ).resolves.toEqual({
+        id: USER_ID,
+        firstName: 'Marie',
+        email: 'marie@example.com',
+        status: UserStatus.Active,
+        role: Role.Client,
+      });
+      expect(candidateBuilder.select).toHaveBeenCalledWith(
+        expect.not.stringContaining('password'),
+      );
+      expect(candidateBuilder.eq).toHaveBeenCalledWith(
+        'email',
+        'marie@example.com',
+      );
+    });
+  });
+
   describe('processRegistrationDecision', () => {
     it.each([
       {

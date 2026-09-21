@@ -44,6 +44,17 @@ CREATE TABLE medusa_collection_auth_sessions (
     CONSTRAINT medusa_collection_auth_sessions_expiration_check CHECK (expires_at > created_at)
 );
 
+CREATE TABLE medusa_collection_password_reset_tokens (
+    user_id UUID PRIMARY KEY REFERENCES medusa_collection_users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT medusa_collection_password_reset_tokens_hash_check CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT medusa_collection_password_reset_tokens_expiration_check CHECK (expires_at > created_at)
+);
+
+ALTER TABLE medusa_collection_password_reset_tokens ENABLE ROW LEVEL SECURITY;
+
 CREATE TABLE medusa_collection_categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL UNIQUE,
@@ -106,6 +117,9 @@ CREATE TABLE medusa_collection_client_product_instance_images (
 -- ===========================================================================
 -- INDEXES
 -- ===========================================================================
+
+CREATE INDEX medusa_collection_password_reset_tokens_expiration_idx
+ON medusa_collection_password_reset_tokens(expires_at);
 
 CREATE INDEX medusa_collection_client_product_instance_images_instance_id_idx
 ON medusa_collection_client_product_instance_images(instance_id);

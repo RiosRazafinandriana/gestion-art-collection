@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { PasswordResetTokensRepository } from '../auth/password-reset/password-reset-tokens.repository';
 import { CurrentUserProfileDto } from './dto/retrieval/current-user-profile.dto';
 import { PaginatedUsersRetrievedByStatusDto } from './dto/retrieval/users-retrieved-by-status.dto';
 import { QueryClientsByStatusDto } from './dto/retrieval/query-clients-by-status.dto';
@@ -12,7 +13,10 @@ import { UsersRepository } from './users.repository';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly usersRepository: UsersRepository) {}
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    private readonly passwordResetTokensRepository: PasswordResetTokensRepository,
+  ) {}
 
   async getCurrentProfile(userId: string): Promise<CurrentUserProfileDto> {
     const user = await this.usersRepository.findProfileById(userId);
@@ -40,6 +44,10 @@ export class UsersService {
       dto.email === undefined
     ) {
       throw new BadRequestException('At least one profile field is required');
+    }
+
+    if (dto.email !== undefined) {
+      await this.passwordResetTokensRepository.deleteForUser(userId);
     }
 
     const user = await this.usersRepository.updateProfile(userId, {

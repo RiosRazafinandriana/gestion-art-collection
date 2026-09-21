@@ -8,9 +8,11 @@ import ClientCollectionGroupPage from './pages/ClientCollectionGroupPage'
 import ClientCollectionInstancePage from './pages/ClientCollectionInstancePage'
 import ClientOrdersPage from './pages/ClientOrdersPage'
 import ClientPage from './pages/ClientPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
 import PortalChooserPage from './pages/PortalChooserPage'
 import RegisterPage from './pages/RegisterPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 function App() {
   return (
@@ -22,9 +24,18 @@ function App() {
       />
       <Route path="/client/register" element={<RegisterPage />} />
       <Route
+        path="/client/forgot-password"
+        element={<ForgotPasswordPage portal="client" />}
+      />
+      <Route
         path="/representative"
         element={<LoginPage key="representative" portal="representative" />}
       />
+      <Route
+        path="/representative/forgot-password"
+        element={<ForgotPasswordPage portal="representative" />}
+      />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         path="/client/collection"
         element={

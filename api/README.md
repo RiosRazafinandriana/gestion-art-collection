@@ -25,6 +25,26 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Password reset configuration
+
+The public `POST /auth/forgot-password` and `POST /auth/reset-password`
+endpoints use opaque, single-use tokens stored as SHA-256 hashes. Password reset
+emails are sent through the Resend HTTP API.
+
+Configure these variables before enabling the feature:
+
+```dotenv
+FRONTEND_BASE_URL=https://portal.example.com
+PASSWORD_RESET_TTL_MINUTES=30
+PASSWORD_RESET_COOLDOWN_SECONDS=120
+RESEND_API_KEY=re_...
+MAIL_FROM=Médusa <noreply@example.com>
+```
+
+Apply the `medusa_collection_password_reset_tokens` definition from
+`database/schema.sql` before deploying the API. The table is protected by RLS
+and is intended to be accessed only with the backend service role.
+
 ## Project setup
 
 ```bash

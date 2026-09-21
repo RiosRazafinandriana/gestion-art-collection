@@ -6,6 +6,8 @@ import type { UsersRepository } from '../users/users.repository';
 import type { AuthSessionsRepository } from './auth-sessions.repository';
 import { AuthService } from './auth.service';
 import type { AuthTokenService } from './auth-token.service';
+import { PasswordHashService } from './password-hash.service';
+import type { PasswordResetTokensRepository } from './password-reset/password-reset-tokens.repository';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
 
@@ -17,21 +19,32 @@ function createService() {
   const sessionsRepository = {
     revokeAllSessionsForUser: jest.fn(),
   };
+  const passwordResetTokensRepository = {
+    deleteForUser: jest.fn(),
+  };
 
   return {
     usersRepository,
     sessionsRepository,
+    passwordResetTokensRepository,
     service: new AuthService(
       usersRepository as unknown as UsersRepository,
       sessionsRepository as unknown as AuthSessionsRepository,
       {} as AuthTokenService,
+      new PasswordHashService(),
+      passwordResetTokensRepository as unknown as PasswordResetTokensRepository,
     ),
   };
 }
 
 describe('AuthService changePassword', () => {
   it('hashes the new password and revokes every session', async () => {
-    const { usersRepository, sessionsRepository, service } = createService();
+    const {
+      usersRepository,
+      sessionsRepository,
+      passwordResetTokensRepository,
+      service,
+    } = createService();
     const currentPassword = 'old-password';
     const currentHash = await bcrypt.hash(currentPassword, 4);
     usersRepository.findById.mockResolvedValue({
@@ -57,6 +70,9 @@ describe('AuthService changePassword', () => {
     expect(sessionsRepository.revokeAllSessionsForUser).toHaveBeenCalledWith(
       USER_ID,
     );
+    expect(passwordResetTokensRepository.deleteForUser).toHaveBeenCalledWith(
+      USER_ID,
+    );
     expect(
       usersRepository.updatePassword.mock.invocationCallOrder[0],
     ).toBeLessThan(
@@ -65,7 +81,12 @@ describe('AuthService changePassword', () => {
   });
 
   it('rejects an incorrect current password without writing', async () => {
-    const { usersRepository, sessionsRepository, service } = createService();
+    const {
+      usersRepository,
+      sessionsRepository,
+      passwordResetTokensRepository,
+      service,
+    } = createService();
     usersRepository.findById.mockResolvedValue({
       id: USER_ID,
       passwordHash: await bcrypt.hash('old-password', 4),
@@ -78,10 +99,16 @@ describe('AuthService changePassword', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(usersRepository.updatePassword).not.toHaveBeenCalled();
     expect(sessionsRepository.revokeAllSessionsForUser).not.toHaveBeenCalled();
+    expect(passwordResetTokensRepository.deleteForUser).not.toHaveBeenCalled();
   });
 
   it('rejects reusing the current password', async () => {
-    const { usersRepository, sessionsRepository, service } = createService();
+    const {
+      usersRepository,
+      sessionsRepository,
+      passwordResetTokensRepository,
+      service,
+    } = createService();
     const password = 'same-password';
     usersRepository.findById.mockResolvedValue({
       id: USER_ID,
@@ -95,5 +122,6 @@ describe('AuthService changePassword', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(usersRepository.updatePassword).not.toHaveBeenCalled();
     expect(sessionsRepository.revokeAllSessionsForUser).not.toHaveBeenCalled();
+    expect(passwordResetTokensRepository.deleteForUser).not.toHaveBeenCalled();
   });
 });
