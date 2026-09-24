@@ -146,7 +146,7 @@ CREATE TABLE medusa_collection_client_product_instance_images (
     instance_id UUID NOT NULL REFERENCES medusa_collection_client_product_instance(id) ON DELETE CASCADE,
     storage_path TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    CONSTRAINT medusa_collection_client_product_instance_images_storage_path_unique UNIQUE (storage_path)
+    CONSTRAINT medusa_collection_instance_images_storage_path_unique UNIQUE (storage_path)
 );
 
 -- ===========================================================================
