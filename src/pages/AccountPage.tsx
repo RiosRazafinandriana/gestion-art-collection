@@ -8,10 +8,12 @@ import {
   RotateCcw,
   Save,
   ShieldCheck,
+  Trash2,
   UserRound,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { requestAccountDeletion } from '../api/account-deletion.api'
 import { ApiError } from '../api/http'
 import {
   changeCurrentUserPassword,
@@ -20,6 +22,7 @@ import {
 } from '../api/profile.api'
 import { useAuth } from '../auth/AuthContext'
 import type { AuthRole } from '../auth/auth.types'
+import AccountDeletionDialog from '../components/account/AccountDeletionDialog'
 import AdminLayout from '../components/admin/AdminLayout'
 import AdminPageHeader from '../components/admin/AdminPageHeader'
 import ClientLayout from '../components/client/ClientLayout'
@@ -85,9 +88,35 @@ function getProfileLoadError(error: unknown): string {
   return 'Impossible de charger les informations de votre compte.'
 }
 
+function getAccountDeletionError(error: unknown, role: AuthRole): string {
+  if (error instanceof ApiError && error.status === 400) {
+    return 'Vérifiez le format du mot de passe.'
+  }
+
+  if (error instanceof ApiError && error.status === 401) {
+    return 'Le mot de passe est incorrect ou votre session a expiré.'
+  }
+
+  if (error instanceof ApiError && error.status === 409) {
+    return role === 'admin'
+      ? 'Le dernier administrateur actif ne peut pas supprimer son compte.'
+      : 'L’état du compte a changé. Rechargez la page avant de réessayer.'
+  }
+
+  if (error instanceof ApiError && error.status >= 500) {
+    return 'Le service est momentanément indisponible. Veuillez réessayer plus tard.'
+  }
+
+  if (error instanceof TypeError) {
+    return 'Impossible de joindre le service. Vérifiez votre connexion puis réessayez.'
+  }
+
+  return 'La demande de suppression a échoué. Veuillez réessayer.'
+}
+
 function AccountPage({ role }: { role: AuthRole }) {
   const navigate = useNavigate()
-  const { accessToken, signOut } = useAuth()
+  const { accessToken, clearLocalSession, signOut } = useAuth()
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reloadVersion, setReloadVersion] = useState(0)
@@ -106,6 +135,9 @@ function AccountPage({ role }: { role: AuthRole }) {
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showPasswordConfirmation, setShowPasswordConfirmation] =
     useState(false)
+  const [isDeletionDialogOpen, setIsDeletionDialogOpen] = useState(false)
+  const [isDeletionSubmitting, setIsDeletionSubmitting] = useState(false)
+  const [deletionError, setDeletionError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!accessToken) {
@@ -377,6 +409,45 @@ function AccountPage({ role }: { role: AuthRole }) {
   const clearPasswordError = (field: keyof PasswordErrors) => {
     setPasswordErrors((current) => ({ ...current, [field]: undefined }))
     setPasswordFeedback(null)
+  }
+
+  const closeDeletionDialog = () => {
+    if (isDeletionSubmitting) {
+      return
+    }
+
+    setIsDeletionDialogOpen(false)
+    setDeletionError(null)
+  }
+
+  const submitAccountDeletion = async (password: string) => {
+    if (!accessToken || !profile || isDeletionSubmitting) {
+      return
+    }
+
+    setDeletionError(null)
+    setIsDeletionSubmitting(true)
+
+    try {
+      const schedule = await requestAccountDeletion({
+        accessToken,
+        currentPassword: password,
+      })
+      const portal = role === 'admin' ? 'representative' : 'client'
+
+      clearLocalSession()
+      navigate(`/${portal}/account-deletion-requested`, {
+        replace: true,
+        state: {
+          scheduledFor: schedule.scheduledFor,
+          email: profile.email,
+        },
+      })
+    } catch (error) {
+      setDeletionError(getAccountDeletionError(error, role))
+    } finally {
+      setIsDeletionSubmitting(false)
+    }
   }
 
   const content = (
@@ -782,15 +853,71 @@ function AccountPage({ role }: { role: AuthRole }) {
               </div>
             </form>
           </section>
+
+          <section
+            className="account-card account-card--danger"
+            aria-labelledby="account-deletion-title"
+          >
+            <div className="account-card__header">
+              <span
+                className="account-card__icon account-card__icon--danger"
+                aria-hidden="true"
+              >
+                <Trash2 />
+              </span>
+              <div>
+                <h2 id="account-deletion-title">Zone sensible</h2>
+                <p>
+                  La suppression verrouille immédiatement votre compte. Vos
+                  données personnelles seront ensuite supprimées ou anonymisées
+                  à la fin du délai de rétractation.
+                </p>
+              </div>
+            </div>
+            <div className="account-danger-content">
+              <p>
+                Vos photos et personnalisations seront supprimées. Les éléments
+                nécessaires au suivi des commandes seront conservés sans vos
+                informations personnelles.
+              </p>
+              <button
+                className="account-button account-button--danger"
+                type="button"
+                onClick={() => {
+                  setDeletionError(null)
+                  setIsDeletionDialogOpen(true)
+                }}
+              >
+                <Trash2 aria-hidden="true" />
+                Supprimer mon compte
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </div>
   )
 
-  return role === 'admin' ? (
-    <AdminLayout>{content}</AdminLayout>
-  ) : (
-    <ClientLayout>{content}</ClientLayout>
+  const page =
+    role === 'admin' ? (
+      <AdminLayout>{content}</AdminLayout>
+    ) : (
+      <ClientLayout>{content}</ClientLayout>
+    )
+
+  return (
+    <>
+      {page}
+      {isDeletionDialogOpen && (
+        <AccountDeletionDialog
+          isProcessing={isDeletionSubmitting}
+          errorMessage={deletionError}
+          onCancel={closeDeletionDialog}
+          onClearError={() => setDeletionError(null)}
+          onConfirm={(password) => void submitAccountDeletion(password)}
+        />
+      )}
+    </>
   )
 }
 

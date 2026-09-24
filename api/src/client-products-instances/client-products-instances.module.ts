@@ -16,5 +16,6 @@ import { WebhookSecretGuard } from './guards/webhook-secret.guard';
     ClientsProductsInstancesService,
     WebhookSecretGuard,
   ],
+  exports: [ClientProductInstanceImagesStorage],
 })
 export class ClientProductsInstancesModule {}

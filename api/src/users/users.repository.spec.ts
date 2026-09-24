@@ -153,13 +153,55 @@ describe('UsersRepository', () => {
       });
       const { repository } = createRepository(updateBuilder);
 
-      await repository.updatePassword(USER_ID, 'new-password-hash');
+      await repository.updatePassword(USER_ID, 'new-password-hash', 3);
 
       expect(updateBuilder.update).toHaveBeenCalledWith({
         password: 'new-password-hash',
+        auth_version: 4,
         updated_at: NOW,
       });
+      expect(updateBuilder.eq).toHaveBeenCalledWith('auth_version', 3);
       expect(updateBuilder.select).toHaveBeenCalledWith('id');
+    });
+  });
+
+  describe('authentication state', () => {
+    it('returns the account status and current auth version', async () => {
+      const authStateBuilder = createQueryBuilder({
+        data: { status: UserStatus.Active, auth_version: 6 },
+        error: null,
+      });
+      const { repository } = createRepository(authStateBuilder);
+
+      await expect(repository.findAuthStateById(USER_ID)).resolves.toEqual({
+        status: UserStatus.Active,
+        authVersion: 6,
+      });
+      expect(authStateBuilder.select).toHaveBeenCalledWith(
+        'status, auth_version',
+      );
+    });
+
+    it('maps the auth version when loading credentials', async () => {
+      const authBuilder = createQueryBuilder({
+        data: {
+          id: USER_ID,
+          password: 'password-hash',
+          status: UserStatus.Active,
+          auth_version: 6,
+          role: { name: Role.Client },
+        },
+        error: null,
+      });
+      const { repository } = createRepository(authBuilder);
+
+      await expect(repository.findById(USER_ID)).resolves.toEqual({
+        id: USER_ID,
+        passwordHash: 'password-hash',
+        status: UserStatus.Active,
+        role: Role.Client,
+        authVersion: 6,
+      });
     });
   });
 

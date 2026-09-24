@@ -2,12 +2,14 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import RequireRole from './auth/RequireRole'
 import { AccountPendingScreen } from './components/auth/AccountPendingScreen'
 import AccountPage from './pages/AccountPage'
+import AccountDeletionRequestedPage from './pages/AccountDeletionRequestedPage'
 import AdminPage from './pages/AdminPage'
 import AdminOrdersPage from './pages/AdminOrdersPage'
 import ClientCollectionGroupPage from './pages/ClientCollectionGroupPage'
 import ClientCollectionInstancePage from './pages/ClientCollectionInstancePage'
 import ClientOrdersPage from './pages/ClientOrdersPage'
 import ClientPage from './pages/ClientPage'
+import CancelAccountDeletionPage from './pages/CancelAccountDeletionPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
 import PortalChooserPage from './pages/PortalChooserPage'
@@ -28,12 +30,28 @@ function App() {
         element={<ForgotPasswordPage portal="client" />}
       />
       <Route
+        path="/client/cancel-account-deletion"
+        element={<CancelAccountDeletionPage portal="client" />}
+      />
+      <Route
+        path="/client/account-deletion-requested"
+        element={<AccountDeletionRequestedPage portal="client" />}
+      />
+      <Route
         path="/representative"
         element={<LoginPage key="representative" portal="representative" />}
       />
       <Route
         path="/representative/forgot-password"
         element={<ForgotPasswordPage portal="representative" />}
+      />
+      <Route
+        path="/representative/cancel-account-deletion"
+        element={<CancelAccountDeletionPage portal="representative" />}
+      />
+      <Route
+        path="/representative/account-deletion-requested"
+        element={<AccountDeletionRequestedPage portal="representative" />}
       />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route

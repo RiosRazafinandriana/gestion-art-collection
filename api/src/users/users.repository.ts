@@ -16,7 +16,7 @@ import {
 import { RegistrationDecisionStatus } from './registration-decision-status.enum';
 
 const USER_AUTH_SELECTION =
-  'id, password, status, role:medusa_collection_roles(name)';
+  'id, password, status, auth_version, role:medusa_collection_roles(name)';
 const USER_PROFILE_SELECTION =
   'id, first_name, last_name, email, role:medusa_collection_roles(name)';
 const PASSWORD_RESET_CANDIDATE_SELECTION =
@@ -26,14 +26,21 @@ interface UserAuthRow {
   id: string;
   password: string;
   status: unknown;
+  auth_version: number;
   role: { name: string } | null;
 }
 
-interface UserAuthRecord {
+export interface UserAuthRecord {
   id: string;
   passwordHash: string;
   status: UserStatus | null;
   role: Role | null;
+  authVersion: number;
+}
+
+export interface UserAuthState {
+  status: UserStatus | null;
+  authVersion: number;
 }
 
 interface UserProfileRow {
@@ -278,10 +285,10 @@ export class UsersRepository {
     return user ? this.toAuthRecord(user) : null;
   }
 
-  async findStatusById(id: string): Promise<UserStatus | null> {
+  async findAuthStateById(id: string): Promise<UserAuthState | null> {
     const { data, error } = await this.supabase
       .from('medusa_collection_users')
-      .select('status')
+      .select('status, auth_version')
       .eq('id', id)
       .maybeSingle();
 
@@ -289,17 +296,37 @@ export class UsersRepository {
       throw new InternalServerErrorException('Unable to retrieve user status');
     }
 
-    return isUserStatus(data?.status) ? data.status : null;
+    const authVersion: unknown = data?.auth_version;
+
+    if (
+      !data ||
+      typeof authVersion !== 'number' ||
+      !Number.isInteger(authVersion) ||
+      authVersion < 1
+    ) {
+      return null;
+    }
+
+    return {
+      status: isUserStatus(data.status) ? data.status : null,
+      authVersion,
+    };
   }
 
-  async updatePassword(id: string, passwordHash: string): Promise<void> {
+  async updatePassword(
+    id: string,
+    passwordHash: string,
+    expectedAuthVersion: number,
+  ): Promise<void> {
     const { data, error } = await this.supabase
       .from('medusa_collection_users')
       .update({
         password: passwordHash,
+        auth_version: expectedAuthVersion + 1,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
+      .eq('auth_version', expectedAuthVersion)
       .select('id')
       .maybeSingle();
 
@@ -318,6 +345,7 @@ export class UsersRepository {
       passwordHash: user.password,
       status: isUserStatus(user.status) ? user.status : null,
       role: isRole(user.role?.name) ? user.role.name : null,
+      authVersion: user.auth_version,
     };
   }
 

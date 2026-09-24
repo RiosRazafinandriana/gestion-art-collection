@@ -154,13 +154,22 @@ function LoginPage({ portal }: { portal: Portal }) {
                 {showPassword ? <EyeOff /> : <Eye />}
               </button>
             </div>
-            <button
-              className="forgot"
-              type="button"
-              onClick={() => navigate(`/${portal}/forgot-password`)}
-            >
-              Mot de passe oublié ?
-            </button>
+            <div className="login-help-links">
+              <button
+                className="forgot"
+                type="button"
+                onClick={() => navigate(`/${portal}/forgot-password`)}
+              >
+                Mot de passe oublié ?
+              </button>
+              <button
+                className="forgot"
+                type="button"
+                onClick={() => navigate(`/${portal}/cancel-account-deletion`)}
+              >
+                Annuler une suppression programmée
+              </button>
+            </div>
             <button
               className="submit-button"
               type="submit"

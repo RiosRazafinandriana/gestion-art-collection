@@ -747,7 +747,12 @@ export class ClientsProductsInstancesRepository {
     let query = this.supabase
       .from('medusa_collection_client_product_instance')
       .select(selection, selectOptions)
-      .eq('client.status', UserStatus.Active)
+      .in('client.status', [
+        UserStatus.Active,
+        UserStatus.DeletionPending,
+        UserStatus.DeletionProcessing,
+        UserStatus.Deleted,
+      ])
       .eq('client.role.name', Role.Client);
 
     if (search) {

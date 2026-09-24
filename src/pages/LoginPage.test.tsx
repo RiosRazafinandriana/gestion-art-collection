@@ -20,6 +20,7 @@ describe('LoginPage password recovery navigation', () => {
       signIn: vi.fn(),
       refreshSession: vi.fn(),
       signOut: vi.fn(),
+      clearLocalSession: vi.fn(),
     })
   })
 
@@ -47,6 +48,35 @@ describe('LoginPage password recovery navigation', () => {
       )
 
       expect(screen.getByText(`Récupération ${portal}`)).toBeInTheDocument()
+    },
+  )
+
+  it.each(['client', 'representative'] as const)(
+    'opens the %s account deletion cancellation route',
+    async (portal) => {
+      const user = userEvent.setup()
+      render(
+        <MemoryRouter initialEntries={[`/${portal}`]}>
+          <Routes>
+            <Route
+              path={`/${portal}`}
+              element={<LoginPage portal={portal} />}
+            />
+            <Route
+              path={`/${portal}/cancel-account-deletion`}
+              element={<p>Annulation {portal}</p>}
+            />
+          </Routes>
+        </MemoryRouter>,
+      )
+
+      await user.click(
+        screen.getByRole('button', {
+          name: 'Annuler une suppression programmée',
+        }),
+      )
+
+      expect(screen.getByText(`Annulation ${portal}`)).toBeInTheDocument()
     },
   )
 })

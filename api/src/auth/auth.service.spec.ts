@@ -52,6 +52,7 @@ describe('AuthService changePassword', () => {
       passwordHash: currentHash,
       status: UserStatus.Active,
       role: Role.Client,
+      authVersion: 2,
     });
     usersRepository.updatePassword.mockResolvedValue(undefined);
     sessionsRepository.revokeAllSessionsForUser.mockResolvedValue(undefined);
@@ -59,14 +60,13 @@ describe('AuthService changePassword', () => {
     await service.changePassword(USER_ID, currentPassword, 'new-password');
 
     expect(usersRepository.updatePassword).toHaveBeenCalledTimes(1);
-    const [, storedHash] = usersRepository.updatePassword.mock.calls[0] as [
-      string,
-      string,
-    ];
+    const [, storedHash, expectedAuthVersion] = usersRepository.updatePassword
+      .mock.calls[0] as [string, string, number];
     expect(storedHash).toMatch(/^\$2[aby]\$12\$/);
     await expect(bcrypt.compare('new-password', storedHash)).resolves.toBe(
       true,
     );
+    expect(expectedAuthVersion).toBe(2);
     expect(sessionsRepository.revokeAllSessionsForUser).toHaveBeenCalledWith(
       USER_ID,
     );
@@ -92,6 +92,7 @@ describe('AuthService changePassword', () => {
       passwordHash: await bcrypt.hash('old-password', 4),
       status: UserStatus.Active,
       role: Role.Client,
+      authVersion: 2,
     });
 
     await expect(
@@ -115,6 +116,7 @@ describe('AuthService changePassword', () => {
       passwordHash: await bcrypt.hash(password, 4),
       status: UserStatus.Active,
       role: Role.Client,
+      authVersion: 2,
     });
 
     await expect(

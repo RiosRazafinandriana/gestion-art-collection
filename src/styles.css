@@ -75,6 +75,8 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .eye-button { border: 0; background: none; color: #d2c6b5; padding: 3px; display: grid; cursor: pointer; }
 .eye-button svg { width: 19px; }
 .forgot { border: 0; background: none; color: var(--gold-light); text-decoration: underline; display: block; margin: -4px 0 21px auto; padding: 0; font-size: 11px; cursor: pointer; }
+.login-help-links { display: grid; justify-items: end; gap: 8px; margin: -4px 0 21px; }
+.login-help-links .forgot { margin: 0; }
 .submit-button { width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; position: relative; font: 500 19px 'Cormorant Garamond', serif; }
 .submit-button svg { position: absolute; right: 20px; width: 22px; }
 .submit-button:disabled { cursor: wait; opacity: .62; transform: none; filter: none; }
@@ -89,6 +91,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .auth-recovery-result .form-error { margin-bottom: 20px; font-size: 12px; line-height: 1.65; }
 .auth-recovery-secondary { display: block; margin: 17px auto 0; padding: 0; border: 0; color: var(--gold-light); background: none; font-size: 11px; text-decoration: underline; cursor: pointer; }
 .auth-recovery-secondary:hover { color: var(--ivory); }
+.auth-recovery-secondary svg { width: 13px; height: 13px; margin-left: 5px; vertical-align: -2px; }
 .auth-recovery-result :where(.form-success, .form-error):focus { outline: 2px solid var(--gold); outline-offset: 3px; }
 .demo-message { color: var(--gold-light); text-align: center; font-size: 10px; margin: 10px 0 0; }
 .create-account .ornament-rule { max-width: 100%; width: 100%; margin: 26px 0 19px; }
@@ -3294,6 +3297,14 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   padding: 26px;
 }
 
+.account-card--danger {
+  grid-column: 1 / -1;
+  border-color: rgba(214, 42, 34, .35);
+  background:
+    radial-gradient(circle at 0 0, rgba(157, 38, 28, .1), transparent 34%),
+    linear-gradient(145deg, rgba(17, 13, 13, .97), rgba(9, 8, 8, .97));
+}
+
 .account-card__header {
   display: flex;
   align-items: flex-start;
@@ -3318,6 +3329,12 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   width: 23px;
   height: 23px;
   stroke-width: 1.4;
+}
+
+.account-card__icon--danger {
+  border-color: rgba(214, 42, 34, .42);
+  color: #ef665f;
+  background: rgba(112, 33, 28, .2);
 }
 
 .account-card__header h2 {
@@ -3544,6 +3561,63 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   background: linear-gradient(180deg, #a76e24, #704617);
 }
 
+.account-danger-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 22px;
+}
+
+.account-danger-content > p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.account-button--danger {
+  flex: 0 0 auto;
+  border-color: rgba(224, 55, 47, .72);
+  color: #fff1ef;
+  background: linear-gradient(180deg, rgba(153, 39, 33, .94), rgba(101, 25, 21, .96));
+  box-shadow: inset 0 1px rgba(255, 215, 211, .1);
+}
+
+.account-button--danger:hover:not(:disabled) {
+  border-color: #ef665f;
+  background: linear-gradient(180deg, rgba(177, 45, 38, .96), rgba(119, 29, 24, .98));
+}
+
+.account-deletion-dialog__form {
+  width: 100%;
+  margin-top: 22px;
+  text-align: left;
+}
+
+.account-deletion-dialog__form > label {
+  display: block;
+  margin-bottom: 7px;
+  color: #c9c0b5;
+  font-size: 11px;
+}
+
+.account-deletion-dialog__form .admin-decision-dialog__actions {
+  margin-top: 23px;
+}
+
+.account-deletion-dialog__error {
+  width: 100%;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.account-deletion-result strong {
+  color: var(--gold-light);
+  font-weight: 500;
+}
+
 .account-load-state {
   display: grid;
   min-height: 250px;
@@ -3742,6 +3816,11 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 
   .account-button {
     width: 100%;
+  }
+
+  .account-danger-content {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .client-image-preview {

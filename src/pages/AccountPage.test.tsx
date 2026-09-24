@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import {
   getCurrentUserProfile,
   updateCurrentUserProfile,
 } from '../api/profile.api'
+import { requestAccountDeletion } from '../api/account-deletion.api'
 import { useAuth } from '../auth/AuthContext'
 import AccountPage from './AccountPage'
 
@@ -14,6 +15,10 @@ vi.mock('../api/profile.api', () => ({
   changeCurrentUserPassword: vi.fn(),
   getCurrentUserProfile: vi.fn(),
   updateCurrentUserProfile: vi.fn(),
+}))
+
+vi.mock('../api/account-deletion.api', () => ({
+  requestAccountDeletion: vi.fn(),
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -30,6 +35,7 @@ const profile = {
 
 describe('AccountPage', () => {
   const signOut = vi.fn()
+  const clearLocalSession = vi.fn()
 
   beforeEach(() => {
     vi.mocked(useAuth).mockReturnValue({
@@ -41,12 +47,17 @@ describe('AccountPage', () => {
       signIn: vi.fn(),
       refreshSession: vi.fn(),
       signOut,
+      clearLocalSession,
     })
     vi.mocked(getCurrentUserProfile).mockResolvedValue(profile)
     vi.mocked(updateCurrentUserProfile).mockResolvedValue(profile)
     vi.mocked(changeCurrentUserPassword).mockResolvedValue(undefined)
+    vi.mocked(requestAccountDeletion).mockResolvedValue({
+      scheduledFor: '2026-10-24T08:00:00.000Z',
+    })
     signOut.mockReset()
     signOut.mockResolvedValue(undefined)
+    clearLocalSession.mockReset()
   })
 
   function renderPage() {
@@ -127,5 +138,42 @@ describe('AccountPage', () => {
       }),
     )
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+  })
+
+  it('confirms account deletion with the current password and clears local credentials', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Zone sensible' })
+    await user.click(
+      screen.getByRole('button', { name: 'Supprimer mon compte' }),
+    )
+
+    const dialog = screen.getByRole('alertdialog')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Supprimer mon compte' }),
+    )
+    expect(
+      within(dialog).getByText(
+        'Le mot de passe doit contenir entre 8 et 72 octets.',
+      ),
+    ).toBeInTheDocument()
+    expect(requestAccountDeletion).not.toHaveBeenCalled()
+
+    await user.type(
+      within(dialog).getByLabelText('Confirmez avec votre mot de passe actuel'),
+      'current-password',
+    )
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Supprimer mon compte' }),
+    )
+
+    await waitFor(() =>
+      expect(requestAccountDeletion).toHaveBeenCalledWith({
+        accessToken: 'access-token',
+        currentPassword: 'current-password',
+      }),
+    )
+    expect(clearLocalSession).toHaveBeenCalledTimes(1)
   })
 })

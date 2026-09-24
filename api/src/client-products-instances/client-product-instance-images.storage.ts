@@ -49,19 +49,14 @@ export class ClientProductInstanceImagesStorage {
     }
   }
 
-  async createSignedUrls(
-    storagePaths: string[],
-  ): Promise<Map<string, string>> {
+  async createSignedUrls(storagePaths: string[]): Promise<Map<string, string>> {
     if (storagePaths.length === 0) {
       return new Map();
     }
 
     const { data, error } = await this.supabase.storage
       .from(INSTANCE_IMAGES_BUCKET)
-      .createSignedUrls(
-        storagePaths,
-        INSTANCE_IMAGE_SIGNED_URL_TTL_SECONDS,
-      );
+      .createSignedUrls(storagePaths, INSTANCE_IMAGE_SIGNED_URL_TTL_SECONDS);
 
     if (error || !data) {
       throw new InternalServerErrorException(

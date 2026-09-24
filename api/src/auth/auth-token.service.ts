@@ -35,15 +35,17 @@ export class AuthTokenService {
   async createTokenPair(
     userId: string,
     role: Role,
+    authVersion: number,
     sessionId: string,
     refreshExpiresAt: Date,
   ): Promise<TokenPair> {
     const refreshExpiration = Math.floor(refreshExpiresAt.getTime() / 1000);
     const [accessToken, refreshToken] = await Promise.all([
-      this.jwtService.signAsync<AccessTokenPayload>(
+      this.jwtService.signAsync(
         {
           sub: userId,
           role,
+          auth_version: authVersion,
           token_use: 'access',
         },
         {
@@ -54,11 +56,12 @@ export class AuthTokenService {
           expiresIn: ACCESS_TTL_SECONDS,
         },
       ),
-      this.jwtService.signAsync<RefreshTokenPayload>(
+      this.jwtService.signAsync(
         {
           sub: userId,
           sid: sessionId,
           jti: randomUUID(),
+          auth_version: authVersion,
           token_use: 'refresh',
           exp: refreshExpiration,
         },
@@ -90,12 +93,17 @@ export class AuthTokenService {
         audience: JWT_AUDIENCE,
         maxAge: ACCESS_TTL_SECONDS,
       });
+      const authVersion =
+        payload.auth_version === undefined ? 1 : payload.auth_version;
 
       if (
         typeof payload.sub !== 'string' ||
         !isUUID(payload.sub) ||
         typeof payload.iat !== 'number' ||
         !Number.isSafeInteger(payload.iat) ||
+        typeof authVersion !== 'number' ||
+        !Number.isSafeInteger(authVersion) ||
+        authVersion < 1 ||
         typeof payload.exp !== 'number' ||
         !Number.isSafeInteger(payload.exp) ||
         payload.exp <= payload.iat ||
@@ -108,6 +116,8 @@ export class AuthTokenService {
       return {
         sub: payload.sub,
         role: payload.role,
+        authVersion,
+        issuedAt: payload.iat,
         token_use: 'access',
       };
     } catch {
@@ -126,6 +136,8 @@ export class AuthTokenService {
         audience: JWT_AUDIENCE,
         maxAge: REFRESH_TTL_SECONDS,
       });
+      const authVersion =
+        payload.auth_version === undefined ? 1 : payload.auth_version;
 
       if (
         typeof payload.sub !== 'string' ||
@@ -136,6 +148,9 @@ export class AuthTokenService {
         !isUUID(payload.jti) ||
         typeof payload.iat !== 'number' ||
         !Number.isSafeInteger(payload.iat) ||
+        typeof authVersion !== 'number' ||
+        !Number.isSafeInteger(authVersion) ||
+        authVersion < 1 ||
         typeof payload.exp !== 'number' ||
         !Number.isSafeInteger(payload.exp) ||
         payload.exp <= payload.iat ||
@@ -148,6 +163,8 @@ export class AuthTokenService {
         sub: payload.sub,
         sid: payload.sid,
         jti: payload.jti,
+        authVersion,
+        issuedAt: payload.iat,
         token_use: 'refresh',
         exp: payload.exp,
       };

@@ -67,6 +67,7 @@ export class AuthService {
     const tokens = await this.tokenService.createTokenPair(
       user.id,
       user.role,
+      user.authVersion,
       sessionId,
       expiresAt,
     );
@@ -87,7 +88,12 @@ export class AuthService {
     const payload = await this.tokenService.verifyRefreshToken(refreshToken);
     const user = await this.usersRepository.findById(payload.sub);
 
-    if (!user || user.status !== UserStatus.Active || !user.role) {
+    if (
+      !user ||
+      user.status !== UserStatus.Active ||
+      !user.role ||
+      user.authVersion !== payload.authVersion
+    ) {
       await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
@@ -96,6 +102,7 @@ export class AuthService {
     const tokens = await this.tokenService.createTokenPair(
       user.id,
       user.role,
+      user.authVersion,
       payload.sid,
       expiresAt,
     );
@@ -150,7 +157,11 @@ export class AuthService {
 
     const passwordHash = await this.passwordHashService.hash(newPassword);
 
-    await this.usersRepository.updatePassword(userId, passwordHash);
+    await this.usersRepository.updatePassword(
+      userId,
+      passwordHash,
+      user.authVersion,
+    );
     await Promise.all([
       this.sessionsRepository.revokeAllSessionsForUser(userId),
       this.passwordResetTokensRepository.deleteForUser(userId),

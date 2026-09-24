@@ -96,4 +96,17 @@ export class AuthSessionsRepository {
       );
     }
   }
+
+  async deleteAllSessionsForUser(userId: string): Promise<void> {
+    const { error } = await this.supabase
+      .from('medusa_collection_auth_sessions')
+      .delete()
+      .eq('user_id', userId);
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to delete authentication sessions',
+      );
+    }
+  }
 }

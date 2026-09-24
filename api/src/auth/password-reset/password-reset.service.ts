@@ -120,7 +120,11 @@ export class PasswordResetService {
     }
 
     const passwordHash = await this.passwordHashService.hash(newPassword);
-    await this.usersRepository.updatePassword(user.id, passwordHash);
+    await this.usersRepository.updatePassword(
+      user.id,
+      passwordHash,
+      user.authVersion,
+    );
     await Promise.all([
       this.sessionsRepository.revokeAllSessionsForUser(user.id),
       this.tokensRepository.deleteForUser(user.id),

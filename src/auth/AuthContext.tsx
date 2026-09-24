@@ -15,7 +15,11 @@ import {
   logoutAuthSession,
   refreshAuthSession,
 } from './auth.api'
-import { clearStoredRefreshToken, readStoredRefreshToken, storeRefreshToken } from './auth.storage'
+import {
+  clearStoredRefreshToken,
+  readStoredRefreshToken,
+  storeRefreshToken,
+} from './auth.storage'
 import { decodeAccessToken } from './auth-token'
 import type { AuthRole, AuthStatus, AuthUser, TokenPair } from './auth.types'
 
@@ -30,9 +34,14 @@ interface AuthState {
 }
 
 interface AuthContextValue extends AuthState {
-  signIn: (email: string, password: string, expectedRole: AuthRole) => Promise<AuthUser>
+  signIn: (
+    email: string,
+    password: string,
+    expectedRole: AuthRole,
+  ) => Promise<AuthUser>
   refreshSession: () => Promise<AuthUser | null>
   signOut: () => Promise<void>
+  clearLocalSession: () => void
 }
 
 const initialState: AuthState = {
@@ -130,7 +139,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateState({
         ...currentState,
         status: 'unavailable',
-        sessionError: 'Impossible de renouveler la session. Veuillez vous reconnecter.',
+        sessionError:
+          'Impossible de renouveler la session. Veuillez vous reconnecter.',
       })
     },
     [clearSession, updateState],
@@ -165,7 +175,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applyTokenPair, clearSession, handleRefreshFailure])
 
   const signIn = useCallback(
-    async (email: string, password: string, expectedRole: AuthRole): Promise<AuthUser> => {
+    async (
+      email: string,
+      password: string,
+      expectedRole: AuthRole,
+    ): Promise<AuthUser> => {
       clearSession()
       const sessionRevision = sessionRevisionRef.current
       const tokens = await loginRequest({
@@ -268,7 +282,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     document.addEventListener('visibilitychange', refreshWhenVisible)
-    return () => document.removeEventListener('visibilitychange', refreshWhenVisible)
+    return () =>
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
   }, [refreshSession])
 
   const value = useMemo<AuthContextValue>(
@@ -277,8 +292,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       refreshSession,
       signOut,
+      clearLocalSession: clearSession,
     }),
-    [refreshSession, signIn, signOut, state],
+    [clearSession, refreshSession, signIn, signOut, state],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

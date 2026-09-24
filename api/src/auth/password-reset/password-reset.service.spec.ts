@@ -210,6 +210,7 @@ describe('PasswordResetService', () => {
       passwordHash: 'old-hash',
       status: UserStatus.Active,
       role: Role.Client,
+      authVersion: 4,
     });
 
     await service.resetPassword(RAW_TOKEN, 'new-password');
@@ -222,6 +223,7 @@ describe('PasswordResetService', () => {
     expect(usersRepository.updatePassword).toHaveBeenCalledWith(
       USER_ID,
       'bcrypt-password-hash',
+      4,
     );
     expect(sessionsRepository.revokeAllSessionsForUser).toHaveBeenCalledWith(
       USER_ID,
@@ -249,6 +251,7 @@ describe('PasswordResetService', () => {
       passwordHash: 'old-hash',
       status: UserStatus.Suspended,
       role: Role.Client,
+      authVersion: 4,
     });
 
     await expect(

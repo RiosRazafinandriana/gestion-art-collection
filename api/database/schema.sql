@@ -29,8 +29,43 @@ CREATE TABLE medusa_collection_users (
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     validated_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ,
+    deletion_requested_at TIMESTAMPTZ,
+    deletion_scheduled_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
+    auth_version INTEGER NOT NULL DEFAULT 1,
     CONSTRAINT medusa_collection_users_email_normalized_check CHECK (email = LOWER(BTRIM(email))),
-    CONSTRAINT medusa_collection_users_status_check CHECK (status IN('pending', 'active', 'rejected', 'suspended'))
+    CONSTRAINT medusa_collection_users_status_check CHECK (
+      status IN(
+        'pending',
+        'active',
+        'rejected',
+        'suspended',
+        'deletion_pending',
+        'deletion_processing',
+        'deleted'
+      )
+    ),
+    CONSTRAINT medusa_collection_users_auth_version_check CHECK (auth_version >= 1),
+    CONSTRAINT medusa_collection_users_deletion_dates_check CHECK (
+      (
+        status IN ('deletion_pending', 'deletion_processing')
+        AND deletion_requested_at IS NOT NULL
+        AND deletion_scheduled_at IS NOT NULL
+        AND deleted_at IS NULL
+      )
+      OR (
+        status = 'deleted'
+        AND deletion_requested_at IS NOT NULL
+        AND deletion_scheduled_at IS NOT NULL
+        AND deleted_at IS NOT NULL
+      )
+      OR (
+        status NOT IN ('deletion_pending', 'deletion_processing', 'deleted')
+        AND deletion_requested_at IS NULL
+        AND deletion_scheduled_at IS NULL
+        AND deleted_at IS NULL
+      )
+    )
 );
 
 CREATE TABLE medusa_collection_auth_sessions (
@@ -120,6 +155,10 @@ CREATE TABLE medusa_collection_client_product_instance_images (
 
 CREATE INDEX medusa_collection_password_reset_tokens_expiration_idx
 ON medusa_collection_password_reset_tokens(expires_at);
+
+CREATE INDEX medusa_collection_users_deletion_schedule_idx
+ON medusa_collection_users(status, deletion_scheduled_at)
+WHERE status IN ('deletion_pending', 'deletion_processing');
 
 CREATE INDEX medusa_collection_client_product_instance_images_instance_id_idx
 ON medusa_collection_client_product_instance_images(instance_id);
