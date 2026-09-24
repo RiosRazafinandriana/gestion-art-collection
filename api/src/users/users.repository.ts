@@ -313,6 +313,41 @@ export class UsersRepository {
     };
   }
 
+  async suspendClient(
+    userId: string,
+    expectedAuthVersion: number,
+  ): Promise<boolean> {
+    const { data: clientRole, error: roleError } = await this.supabase
+      .from('medusa_collection_roles')
+      .select('id')
+      .eq('name', Role.Client)
+      .maybeSingle();
+
+    if (roleError || !clientRole) {
+      throw new InternalServerErrorException('Unable to suspend client');
+    }
+
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .update({
+        status: UserStatus.Suspended,
+        auth_version: expectedAuthVersion + 1,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', userId)
+      .eq('id_role', clientRole.id)
+      .eq('status', UserStatus.Active)
+      .eq('auth_version', expectedAuthVersion)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to suspend client');
+    }
+
+    return data !== null;
+  }
+
   async updatePassword(
     id: string,
     passwordHash: string,

@@ -205,6 +205,63 @@ describe('UsersRepository', () => {
     });
   });
 
+  describe('client suspension', () => {
+    it('atomically suspends an active client and increments auth version', async () => {
+      const roleBuilder = createQueryBuilder({
+        data: { id: CLIENT_ROLE_ID },
+        error: null,
+      });
+      const updateBuilder = createQueryBuilder({
+        data: { id: USER_ID },
+        error: null,
+      });
+      const { repository } = createRepository(roleBuilder, updateBuilder);
+
+      await expect(repository.suspendClient(USER_ID, 4)).resolves.toBe(true);
+
+      expect(roleBuilder.eq).toHaveBeenCalledWith('name', Role.Client);
+      expect(updateBuilder.update).toHaveBeenCalledWith({
+        status: UserStatus.Suspended,
+        auth_version: 5,
+        updated_at: NOW,
+      });
+      expect(updateBuilder.eq.mock.calls).toEqual([
+        ['id', USER_ID],
+        ['id_role', CLIENT_ROLE_ID],
+        ['status', UserStatus.Active],
+        ['auth_version', 4],
+      ]);
+      expect(updateBuilder.select).toHaveBeenCalledWith('id');
+    });
+
+    it('returns false when the conditional transition does not match', async () => {
+      const roleBuilder = createQueryBuilder({
+        data: { id: CLIENT_ROLE_ID },
+        error: null,
+      });
+      const updateBuilder = createQueryBuilder({ data: null, error: null });
+      const { repository } = createRepository(roleBuilder, updateBuilder);
+
+      await expect(repository.suspendClient(USER_ID, 4)).resolves.toBe(false);
+    });
+
+    it('returns 500 when the suspension update fails', async () => {
+      const roleBuilder = createQueryBuilder({
+        data: { id: CLIENT_ROLE_ID },
+        error: null,
+      });
+      const updateBuilder = createQueryBuilder({
+        data: null,
+        error: { message: 'database unavailable' },
+      });
+      const { repository } = createRepository(roleBuilder, updateBuilder);
+
+      await expect(repository.suspendClient(USER_ID, 4)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
+    });
+  });
+
   describe('password reset candidate', () => {
     it('retrieves only the fields required by password reset', async () => {
       const candidateBuilder = createQueryBuilder({

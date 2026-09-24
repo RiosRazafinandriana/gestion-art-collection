@@ -36,6 +36,12 @@ export interface ProcessRegistrationDecisionOptions {
   signal?: AbortSignal
 }
 
+export interface SuspendClientOptions {
+  accessToken: string
+  clientId: string
+  signal?: AbortSignal
+}
+
 export type GetPendingRegistrationRequestsOptions = Omit<
   GetClientsByStatusOptions,
   'statuses' | 'search'
@@ -266,6 +272,31 @@ export function processRegistrationDecision({
     body: {
       userId,
       status,
+    },
+    signal,
+  })
+}
+
+export function suspendClient({
+  accessToken,
+  clientId,
+  signal,
+}: SuspendClientOptions): Promise<void> {
+  if (!accessToken.trim()) {
+    throw new TypeError('An access token is required')
+  }
+
+  if (!clientId.trim()) {
+    throw new TypeError('A client ID is required')
+  }
+
+  return apiRequest<void>(`/users/clients/${encodeURIComponent(clientId)}/status`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: {
+      status: 'suspended',
     },
     signal,
   })

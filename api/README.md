@@ -71,6 +71,13 @@ version of the API. The migration adds the deletion lifecycle fields and
 `auth_version`, which invalidates older credentials whenever security-sensitive
 account state changes.
 
+## Client suspension
+
+Administrators can suspend an active client with
+`PATCH /users/clients/:id/status` and the body `{ "status": "suspended" }`.
+Suspension immediately blocks authentication, increments `auth_version`, and
+revokes the client's existing sessions without deleting account or order data.
+
 ## Project setup
 
 ```bash

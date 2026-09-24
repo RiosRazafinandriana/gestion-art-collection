@@ -1575,32 +1575,32 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 }
 
 .admin-table--clients {
-  min-width: 920px;
+  min-width: 1100px;
 }
 
 .admin-table--clients th:first-child,
 .admin-table--clients td:first-child {
-  width: 22%;
+  width: 20%;
 }
 
 .admin-table--clients th:nth-child(2),
 .admin-table--clients td:nth-child(2) {
-  width: 25%;
+  width: 22%;
 }
 
 .admin-table--clients th:nth-child(3),
 .admin-table--clients td:nth-child(3) {
-  width: 22%;
+  width: 19%;
 }
 
 .admin-table--clients th:nth-child(4),
 .admin-table--clients td:nth-child(4) {
-  width: 12%;
+  width: 11%;
 }
 
 .admin-table--clients th:last-child,
 .admin-table--clients td:last-child {
-  width: 19%;
+  width: 28%;
 }
 
 .admin-table--orders {
@@ -1978,6 +1978,16 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
 .admin-action-button--reject {
   color: var(--admin-red);
   border-color: rgba(214, 42, 34, .78);
+}
+
+.admin-action-button--suspend {
+  min-width: 120px;
+  color: var(--admin-red);
+  border-color: rgba(214, 42, 34, .78);
+}
+
+.admin-table--clients .admin-table__actions {
+  gap: 10px;
 }
 
 .admin-action-button--details {
@@ -3735,7 +3745,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   }
 
   .admin-table--clients {
-    min-width: 920px;
+    min-width: 1100px;
   }
 
   .admin-table--orders {
@@ -4007,7 +4017,7 @@ h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; }
   }
 
   .admin-table--clients {
-    min-width: 920px;
+    min-width: 1100px;
   }
 
   .admin-table--orders {

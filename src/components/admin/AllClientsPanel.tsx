@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { ApiError } from '../../api/http'
 import {
   getClientsByStatus,
   InvalidClientsResponseError,
+  suspendClient,
 } from '../../api/users.api'
 import type { ClientStatus, ClientSummary } from '../../types/client'
 import AllClientsFilters, { type ClientStatusFilter } from './AllClientsFilters'
@@ -10,6 +12,7 @@ import AllClientsTable, {
   type ClientSortDirection,
 } from './AllClientsTable'
 import ClientProfileDialog from './ClientProfileDialog'
+import ClientSuspensionDialog from './ClientSuspensionDialog'
 
 type ClientsLoadStatus = 'loading' | 'ready' | 'error'
 
@@ -23,6 +26,11 @@ interface AllClientsPanelProps {
   accessToken: string | null
 }
 
+interface SuspensionFeedback {
+  kind: 'error' | 'success'
+  message: string
+}
+
 const initialClientsState: ClientsState = {
   status: 'loading',
   clients: [],
@@ -32,6 +40,33 @@ const defaultSortDirection: ClientSortDirection = 'descending'
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError'
+}
+
+function getSuspensionErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 400:
+        return 'La demande de suspension est invalide. Veuillez réessayer.'
+      case 401:
+        return 'Votre session a expiré. Reconnectez-vous puis réessayez.'
+      case 403:
+        return 'Vous n’avez pas l’autorisation de suspendre ce compte.'
+      case 404:
+        return 'Ce client n’existe plus. La liste va être actualisée.'
+      case 409:
+        return 'Ce compte ne peut plus être suspendu dans son état actuel. La liste va être actualisée.'
+      default:
+        return error.status >= 500
+          ? 'Le serveur n’a pas pu suspendre ce compte. Veuillez réessayer dans quelques instants.'
+          : error.message
+    }
+  }
+
+  return 'Impossible de contacter le serveur. Vérifiez votre connexion puis réessayez.'
+}
+
+function getClientFullName(client: ClientSummary): string {
+  return `${client.firstName} ${client.lastName}`
 }
 
 function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
@@ -44,8 +79,14 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [reloadVersion, setReloadVersion] = useState(0)
   const [clientToView, setClientToView] = useState<ClientSummary | null>(null)
+  const [clientToSuspend, setClientToSuspend] = useState<ClientSummary | null>(null)
+  const [suspendingClientId, setSuspendingClientId] = useState<string | null>(null)
+  const [suspensionFeedback, setSuspensionFeedback] = useState<SuspensionFeedback | null>(null)
   const requestIdRef = useRef(0)
+  const suspensionInFlightRef = useRef(false)
   const profileTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const suspensionTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const suspensionFeedbackRef = useRef<HTMLParagraphElement>(null)
   const clientsTableRef = useRef<AllClientsTableHandle>(null)
 
   useEffect(() => {
@@ -136,6 +177,14 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
     }
   }, [accessToken, currentPage, debouncedQuery, reloadVersion, rowsPerPage, sortDirection, statusFilter])
 
+  useEffect(() => {
+    if (!suspensionFeedback) {
+      return
+    }
+
+    window.requestAnimationFrame(() => suspensionFeedbackRef.current?.focus())
+  }, [suspensionFeedback])
+
   const total = clientsState.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / rowsPerPage))
 
@@ -182,6 +231,88 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
     })
   }
 
+  const requestSuspension = (client: ClientSummary, trigger: HTMLButtonElement) => {
+    if (suspensionInFlightRef.current || client.status !== 'active') {
+      return
+    }
+
+    suspensionTriggerRef.current = trigger
+    setSuspensionFeedback(null)
+    setClientToSuspend(client)
+  }
+
+  const cancelSuspension = () => {
+    if (suspensionInFlightRef.current) {
+      return
+    }
+
+    const trigger = suspensionTriggerRef.current
+    suspensionTriggerRef.current = null
+    setClientToSuspend(null)
+    window.requestAnimationFrame(() => {
+      if (trigger?.isConnected) {
+        trigger.focus()
+      } else {
+        clientsTableRef.current?.focusSummary()
+      }
+    })
+  }
+
+  const confirmSuspension = async (): Promise<void> => {
+    if (suspensionInFlightRef.current || !clientToSuspend) {
+      return
+    }
+
+    if (!accessToken) {
+      suspensionTriggerRef.current = null
+      setClientToSuspend(null)
+      setSuspensionFeedback({
+        kind: 'error',
+        message: 'Votre session n’est plus disponible. Reconnectez-vous puis réessayez.',
+      })
+      return
+    }
+
+    const client = clientToSuspend
+    const fullName = getClientFullName(client)
+
+    suspensionInFlightRef.current = true
+    setSuspendingClientId(client.id)
+    setSuspensionFeedback(null)
+
+    try {
+      await suspendClient({
+        accessToken,
+        clientId: client.id,
+      })
+
+      suspensionTriggerRef.current = null
+      setClientToSuspend(null)
+      setSuspensionFeedback({
+        kind: 'success',
+        message: `Le compte de ${fullName} a bien été suspendu.`,
+      })
+      setReloadVersion((currentVersion) => currentVersion + 1)
+    } catch (error: unknown) {
+      suspensionTriggerRef.current = null
+      setClientToSuspend(null)
+      setSuspensionFeedback({
+        kind: 'error',
+        message: getSuspensionErrorMessage(error),
+      })
+
+      if (
+        error instanceof ApiError
+        && (error.status === 404 || error.status === 409)
+      ) {
+        setReloadVersion((currentVersion) => currentVersion + 1)
+      }
+    } finally {
+      suspensionInFlightRef.current = false
+      setSuspendingClientId(null)
+    }
+  }
+
   return (
     <>
       <AllClientsFilters
@@ -191,6 +322,17 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
         onStatusChange={changeStatus}
         onReset={resetFilters}
       />
+      {suspensionFeedback && (
+        <p
+          ref={suspensionFeedbackRef}
+          className={`admin-decision-feedback admin-decision-feedback--${suspensionFeedback.kind}`}
+          role={suspensionFeedback.kind === 'error' ? 'alert' : 'status'}
+          aria-live={suspensionFeedback.kind === 'error' ? 'assertive' : 'polite'}
+          tabIndex={-1}
+        >
+          {suspensionFeedback.message}
+        </p>
+      )}
       <AllClientsTable
         ref={clientsTableRef}
         clients={clientsState.clients}
@@ -201,14 +343,24 @@ function AllClientsPanel({ accessToken }: AllClientsPanelProps) {
         sortDirection={sortDirection}
         onSort={changeSort}
         onViewProfile={viewProfile}
+        onSuspend={requestSuspension}
         onPageChange={setCurrentPage}
         onRowsPerPageChange={changeRowsPerPage}
         isLoading={clientsState.status === 'loading'}
         hasError={clientsState.status === 'error'}
+        suspendingClientId={suspendingClientId}
         onRetry={() => setReloadVersion((currentVersion) => currentVersion + 1)}
       />
       {clientToView && (
         <ClientProfileDialog client={clientToView} onClose={closeProfile} />
+      )}
+      {clientToSuspend && (
+        <ClientSuspensionDialog
+          fullName={getClientFullName(clientToSuspend)}
+          isProcessing={suspendingClientId === clientToSuspend.id}
+          onCancel={cancelSuspension}
+          onConfirm={() => { void confirmSuspension() }}
+        />
       )}
     </>
   )
