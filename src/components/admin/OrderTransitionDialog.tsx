@@ -35,7 +35,7 @@ function OrderTransitionDialog({
   const fullName = `${order.client.firstName} ${order.client.lastName}`
   const isCompletion = targetStatus === 'active'
   const isValidation = targetStatus === 'in_progress'
-  const isPositive = targetStatus !== 'inactive'
+  const isPositive = targetStatus !== 'cancelled'
 
   useEffect(() => {
     const dialog = dialogRef.current

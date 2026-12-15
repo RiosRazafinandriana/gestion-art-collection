@@ -16,7 +16,7 @@ const orderStatusOptions = [
   { value: 'pending', label: 'À valider', tone: 'gold' },
   { value: 'in_progress', label: 'En cours', tone: 'blue' },
   { value: 'active', label: 'Terminée', tone: 'green' },
-  { value: 'inactive', label: 'Annulée', tone: 'red' },
+  { value: 'cancelled', label: 'Annulée', tone: 'red' },
 ] as const
 
 function OrdersFilters({

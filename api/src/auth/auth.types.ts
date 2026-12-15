@@ -4,6 +4,8 @@ import type { Role } from '../common/auth/role.enum';
 export interface AccessTokenPayload {
   sub: string;
   role: Role;
+  authVersion: number;
+  issuedAt: number;
   token_use: 'access';
 }
 
@@ -11,6 +13,8 @@ export interface RefreshTokenPayload {
   sub: string;
   sid: string;
   jti: string;
+  authVersion: number;
+  issuedAt: number;
   token_use: 'refresh';
   exp: number;
 }

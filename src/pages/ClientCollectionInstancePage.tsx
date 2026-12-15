@@ -1,11 +1,15 @@
 import {
   ArrowLeft,
+  Check,
   ImageOff,
   Images,
   LoaderCircle,
+  Pencil,
   Plus,
+  RotateCcw,
   Trash2,
   TriangleAlert,
+  X,
   ZoomIn,
 } from 'lucide-react'
 import {
@@ -13,16 +17,19 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FormEvent,
 } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ALLOWED_COLLECTION_IMAGE_TYPES,
+  MAX_COLLECTION_CUSTOM_NAME_LENGTH,
   MAX_COLLECTION_IMAGES_PER_UPLOAD,
   MAX_COLLECTION_IMAGE_SIZE_BYTES,
   addCollectionInstanceImages,
   deleteCollectionInstanceImage,
   getCollectionInstance,
   removeCollectionInstance,
+  updateCollectionInstanceCustomName,
 } from '../api/collection.api'
 import { ApiError } from '../api/http'
 import { useAuth } from '../auth/AuthContext'
@@ -79,6 +86,24 @@ function actionErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
+function customNameErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 400) {
+      return `Le nom doit contenir entre 1 et ${MAX_COLLECTION_CUSTOM_NAME_LENGTH} caractères.`
+    }
+
+    if (error.status === 404) {
+      return 'Cet élément n’est plus disponible.'
+    }
+
+    if (error.status === 409) {
+      return 'L’état de cet élément a changé et son nom ne peut plus être modifié.'
+    }
+  }
+
+  return 'Le nom de l’élément n’a pas pu être enregistré.'
+}
+
 function selectedFilesError(files: readonly File[]): string | null {
   if (files.length > MAX_COLLECTION_IMAGES_PER_UPLOAD) {
     return `Vous pouvez ajouter au maximum ${MAX_COLLECTION_IMAGES_PER_UPLOAD} photos à la fois.`
@@ -115,6 +140,10 @@ function ClientCollectionInstancePage() {
   const [productImageFailed, setProductImageFailed] = useState(false)
   const [failedPhotoIds, setFailedPhotoIds] = useState<ReadonlySet<string>>(new Set())
   const [feedback, setFeedback] = useState<ActionFeedback | null>(null)
+  const [isEditingCustomName, setIsEditingCustomName] = useState(false)
+  const [customNameDraft, setCustomNameDraft] = useState('')
+  const [customNameError, setCustomNameError] = useState<string | null>(null)
+  const [isSavingCustomName, setIsSavingCustomName] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [imageToDelete, setImageToDelete] = useState<CollectionInstanceImage | null>(null)
   const [isDeletingImage, setIsDeletingImage] = useState(false)
@@ -124,6 +153,8 @@ function ClientCollectionInstancePage() {
   const [previewImage, setPreviewImage] = useState<PreviewImage | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const feedbackRef = useRef<HTMLParagraphElement>(null)
+  const customNameInputRef = useRef<HTMLInputElement>(null)
+  const customNameEditTriggerRef = useRef<HTMLButtonElement | null>(null)
   const photosHeadingRef = useRef<HTMLHeadingElement>(null)
   const imageDeleteTriggerRef = useRef<HTMLButtonElement | null>(null)
   const removeTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -180,6 +211,19 @@ function ClientCollectionInstancePage() {
     return () => window.cancelAnimationFrame(focusFrame)
   }, [feedback])
 
+  useEffect(() => {
+    if (!isEditingCustomName) {
+      return
+    }
+
+    const focusFrame = window.requestAnimationFrame(() => {
+      customNameInputRef.current?.focus()
+      customNameInputRef.current?.select()
+    })
+
+    return () => window.cancelAnimationFrame(focusFrame)
+  }, [isEditingCustomName])
+
   const backProductId = instance?.product.id ?? productId
   const backPath = backProductId
     ? `/client/collection/${encodeURIComponent(backProductId)}`
@@ -187,7 +231,98 @@ function ClientCollectionInstancePage() {
   const displayName = instance
     ? instance.customName ?? instance.product.name
     : 'Détail de l’élément'
-  const isMutating = isUploading || isDeletingImage || isRemoving
+  const isMutating = isSavingCustomName || isUploading || isDeletingImage || isRemoving
+
+  const startCustomNameEditing = (trigger: HTMLButtonElement) => {
+    if (!instance || isMutating) {
+      return
+    }
+
+    customNameEditTriggerRef.current = trigger
+    setCustomNameDraft(instance.customName ?? '')
+    setCustomNameError(null)
+    setFeedback(null)
+    setIsEditingCustomName(true)
+  }
+
+  const closeCustomNameEditor = () => {
+    setIsEditingCustomName(false)
+    setCustomNameError(null)
+    window.requestAnimationFrame(() => customNameEditTriggerRef.current?.focus())
+  }
+
+  const persistCustomName = async (customName: string | null) => {
+    if (
+      !accessToken
+      || !instanceId
+      || !instance
+      || isSavingCustomName
+      || isUploading
+      || isDeletingImage
+      || isRemoving
+    ) {
+      return
+    }
+
+    setIsSavingCustomName(true)
+    setCustomNameError(null)
+    setFeedback(null)
+
+    try {
+      const result = await updateCollectionInstanceCustomName({
+        accessToken,
+        instanceId,
+        customName,
+      })
+
+      setInstance((currentInstance) => currentInstance && ({
+        ...currentInstance,
+        customName: result.customName,
+      }))
+      setCustomNameDraft(result.customName ?? '')
+      setIsEditingCustomName(false)
+      setFeedback({
+        kind: 'success',
+        message: result.customName === null
+          ? 'Le nom du produit a été restauré.'
+          : 'Le nom personnalisé a été enregistré.',
+      })
+      window.requestAnimationFrame(() => customNameEditTriggerRef.current?.focus())
+    } catch (error) {
+      setCustomNameError(customNameErrorMessage(error))
+    } finally {
+      setIsSavingCustomName(false)
+    }
+  }
+
+  const handleCustomNameSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    if (!instance) {
+      return
+    }
+
+    const customName = customNameDraft.trim()
+
+    if (customName.length === 0) {
+      setCustomNameError('Saisissez un nom ou restaurez le nom du produit.')
+      return
+    }
+
+    if (customName.length > MAX_COLLECTION_CUSTOM_NAME_LENGTH) {
+      setCustomNameError(
+        `Le nom ne peut pas dépasser ${MAX_COLLECTION_CUSTOM_NAME_LENGTH} caractères.`,
+      )
+      return
+    }
+
+    if (customName === instance.customName) {
+      closeCustomNameEditor()
+      return
+    }
+
+    void persistCustomName(customName)
+  }
 
   const handleFileSelection = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.currentTarget.files ?? [])
@@ -414,7 +549,108 @@ function ClientCollectionInstancePage() {
                 <dl>
                   <div>
                     <dt>Nom de l’élément</dt>
-                    <dd>{displayName}</dd>
+                    <dd>
+                      {isEditingCustomName ? (
+                        <form
+                          className="client-instance-custom-name-form"
+                          onSubmit={handleCustomNameSubmit}
+                        >
+                          <label htmlFor="client-instance-custom-name">
+                            Nom personnalisé
+                          </label>
+                          <input
+                            ref={customNameInputRef}
+                            id="client-instance-custom-name"
+                            type="text"
+                            value={customNameDraft}
+                            maxLength={MAX_COLLECTION_CUSTOM_NAME_LENGTH}
+                            placeholder={instance.product.name}
+                            aria-describedby={customNameError
+                              ? 'client-instance-custom-name-hint client-instance-custom-name-error'
+                              : 'client-instance-custom-name-hint'}
+                            aria-invalid={customNameError !== null}
+                            disabled={isSavingCustomName}
+                            onChange={(event) => {
+                              setCustomNameDraft(event.currentTarget.value)
+                              setCustomNameError(null)
+                            }}
+                          />
+                          <span
+                            id="client-instance-custom-name-hint"
+                            className="client-instance-custom-name-hint"
+                          >
+                            {customNameDraft.length}/{MAX_COLLECTION_CUSTOM_NAME_LENGTH} caractères
+                          </span>
+                          {customNameError && (
+                            <span
+                              id="client-instance-custom-name-error"
+                              className="client-instance-custom-name-error"
+                              role="alert"
+                            >
+                              {customNameError}
+                            </span>
+                          )}
+                          <span className="client-instance-custom-name-actions">
+                            <button
+                              className="client-instance-name-button client-instance-name-button--primary"
+                              type="submit"
+                              disabled={
+                                isSavingCustomName
+                                || customNameDraft.trim().length === 0
+                                || customNameDraft.trim() === instance.customName
+                              }
+                            >
+                              {isSavingCustomName ? (
+                                <LoaderCircle className="client-instance-spinner" aria-hidden="true" />
+                              ) : (
+                                <Check aria-hidden="true" />
+                              )}
+                              <span>{isSavingCustomName ? 'Enregistrement…' : 'Enregistrer'}</span>
+                            </button>
+                            <button
+                              className="client-instance-name-button"
+                              type="button"
+                              disabled={isSavingCustomName}
+                              onClick={closeCustomNameEditor}
+                            >
+                              <X aria-hidden="true" />
+                              <span>Annuler</span>
+                            </button>
+                            {instance.customName !== null && (
+                              <button
+                                className="client-instance-name-button client-instance-name-button--restore"
+                                type="button"
+                                disabled={isSavingCustomName}
+                                onClick={() => void persistCustomName(null)}
+                              >
+                                <RotateCcw aria-hidden="true" />
+                                <span>Utiliser le nom du produit</span>
+                              </button>
+                            )}
+                          </span>
+                        </form>
+                      ) : (
+                        <span className="client-instance-custom-name-display">
+                          <span>
+                            {displayName}
+                            {instance.customName !== null && (
+                              <small>Nom personnalisé</small>
+                            )}
+                          </span>
+                          <button
+                            ref={customNameEditTriggerRef}
+                            className="client-instance-name-button"
+                            type="button"
+                            disabled={isMutating}
+                            aria-label={`Modifier le nom de ${displayName}`}
+                            onClick={(event) => startCustomNameEditing(event.currentTarget)}
+                          >
+                            <Pencil aria-hidden="true" />
+                            <span>Modifier</span>
+                          </button>
+                        </span>
+                      )}
+                    </dd>
                   </div>
                   <div>
                     <dt>Date d’ajout</dt>

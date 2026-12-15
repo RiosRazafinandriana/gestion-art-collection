@@ -46,7 +46,7 @@ const initialOrdersState: ClientOrdersState = {
 const statusesByTab: Record<ClientOrdersTab, readonly OrderStatus[]> = {
   current: ['pending', 'in_progress'],
   completed: ['active'],
-  cancelled: ['inactive'],
+  cancelled: ['cancelled'],
 }
 
 function isAbortError(error: unknown): boolean {
@@ -106,7 +106,7 @@ function updateCountsAfterCancellation(
   return {
     ...counts,
     [sourceStatus]: Math.max(0, counts[sourceStatus] - 1),
-    inactive: counts.inactive + 1,
+    cancelled: counts.cancelled + 1,
   }
 }
 

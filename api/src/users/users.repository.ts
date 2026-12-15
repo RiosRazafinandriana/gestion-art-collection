@@ -16,18 +16,61 @@ import {
 import { RegistrationDecisionStatus } from './registration-decision-status.enum';
 
 const USER_AUTH_SELECTION =
-  'id, password, status, role:medusa_collection_roles(name)';
+  'id, password, status, auth_version, role:medusa_collection_roles(name)';
+const USER_PROFILE_SELECTION =
+  'id, first_name, last_name, email, role:medusa_collection_roles(name)';
+const PASSWORD_RESET_CANDIDATE_SELECTION =
+  'id, first_name, email, status, role:medusa_collection_roles(name)';
 
 interface UserAuthRow {
   id: string;
   password: string;
   status: unknown;
+  auth_version: number;
   role: { name: string } | null;
 }
 
-interface UserAuthRecord {
+export interface UserAuthRecord {
   id: string;
   passwordHash: string;
+  status: UserStatus | null;
+  role: Role | null;
+  authVersion: number;
+}
+
+export interface UserAuthState {
+  status: UserStatus | null;
+  authVersion: number;
+}
+
+interface UserProfileRow {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: { name: string } | null;
+}
+
+export interface UserProfileRecord {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: Role | null;
+}
+
+interface PasswordResetCandidateRow {
+  id: string;
+  first_name: string;
+  email: string;
+  status: unknown;
+  role: { name: string } | null;
+}
+
+export interface PasswordResetCandidate {
+  id: string;
+  firstName: string;
+  email: string;
   status: UserStatus | null;
   role: Role | null;
 }
@@ -37,6 +80,12 @@ interface CreateClientInput {
   firstName: string;
   email: string;
   passwordHash: string;
+}
+
+interface UpdateProfileInput {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
 }
 
 interface ActiveClientRow {
@@ -110,6 +159,98 @@ export class UsersRepository {
     return user ? this.toAuthRecord(user) : null;
   }
 
+  async findPasswordResetCandidateByEmail(
+    email: string,
+  ): Promise<PasswordResetCandidate | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select(PASSWORD_RESET_CANDIDATE_SELECTION)
+      .eq('email', email)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to retrieve password reset candidate',
+      );
+    }
+
+    const user = data as unknown as PasswordResetCandidateRow | null;
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      firstName: user.first_name,
+      email: user.email,
+      status: isUserStatus(user.status) ? user.status : null,
+      role: isRole(user.role?.name) ? user.role.name : null,
+    };
+  }
+
+  async findProfileById(id: string): Promise<UserProfileRecord | null> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .select(USER_PROFILE_SELECTION)
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to retrieve user profile');
+    }
+
+    const user = data as unknown as UserProfileRow | null;
+    return user ? this.toProfileRecord(user) : null;
+  }
+
+  async updateProfile(
+    id: string,
+    input: UpdateProfileInput,
+  ): Promise<UserProfileRecord> {
+    const updates: {
+      first_name?: string;
+      last_name?: string;
+      email?: string;
+      updated_at: string;
+    } = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (input.firstName !== undefined) {
+      updates.first_name = input.firstName;
+    }
+
+    if (input.lastName !== undefined) {
+      updates.last_name = input.lastName;
+    }
+
+    if (input.email !== undefined) {
+      updates.email = input.email;
+    }
+
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .update(updates)
+      .eq('id', id)
+      .select(USER_PROFILE_SELECTION)
+      .maybeSingle();
+
+    if (error?.code === '23505') {
+      throw new ConflictException('Email already in use');
+    }
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to update user profile');
+    }
+
+    if (!data) {
+      throw new NotFoundException('User profile not found');
+    }
+
+    return this.toProfileRecord(data as unknown as UserProfileRow);
+  }
+
   async findActiveClientIdByEmail(email: string): Promise<string | null> {
     const { data, error } = await this.supabase
       .from('medusa_collection_users')
@@ -144,10 +285,10 @@ export class UsersRepository {
     return user ? this.toAuthRecord(user) : null;
   }
 
-  async findStatusById(id: string): Promise<UserStatus | null> {
+  async findAuthStateById(id: string): Promise<UserAuthState | null> {
     const { data, error } = await this.supabase
       .from('medusa_collection_users')
-      .select('status')
+      .select('status, auth_version')
       .eq('id', id)
       .maybeSingle();
 
@@ -155,7 +296,82 @@ export class UsersRepository {
       throw new InternalServerErrorException('Unable to retrieve user status');
     }
 
-    return isUserStatus(data?.status) ? data.status : null;
+    const authVersion: unknown = data?.auth_version;
+
+    if (
+      !data ||
+      typeof authVersion !== 'number' ||
+      !Number.isInteger(authVersion) ||
+      authVersion < 1
+    ) {
+      return null;
+    }
+
+    return {
+      status: isUserStatus(data.status) ? data.status : null,
+      authVersion,
+    };
+  }
+
+  async suspendClient(
+    userId: string,
+    expectedAuthVersion: number,
+  ): Promise<boolean> {
+    const { data: clientRole, error: roleError } = await this.supabase
+      .from('medusa_collection_roles')
+      .select('id')
+      .eq('name', Role.Client)
+      .maybeSingle();
+
+    if (roleError || !clientRole) {
+      throw new InternalServerErrorException('Unable to suspend client');
+    }
+
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .update({
+        status: UserStatus.Suspended,
+        auth_version: expectedAuthVersion + 1,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', userId)
+      .eq('id_role', clientRole.id)
+      .eq('status', UserStatus.Active)
+      .eq('auth_version', expectedAuthVersion)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to suspend client');
+    }
+
+    return data !== null;
+  }
+
+  async updatePassword(
+    id: string,
+    passwordHash: string,
+    expectedAuthVersion: number,
+  ): Promise<void> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_users')
+      .update({
+        password: passwordHash,
+        auth_version: expectedAuthVersion + 1,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .eq('auth_version', expectedAuthVersion)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to update password');
+    }
+
+    if (!data) {
+      throw new NotFoundException('User not found');
+    }
   }
 
   private toAuthRecord(user: UserAuthRow): UserAuthRecord {
@@ -163,6 +379,17 @@ export class UsersRepository {
       id: user.id,
       passwordHash: user.password,
       status: isUserStatus(user.status) ? user.status : null,
+      role: isRole(user.role?.name) ? user.role.name : null,
+      authVersion: user.auth_version,
+    };
+  }
+
+  private toProfileRecord(user: UserProfileRow): UserProfileRecord {
+    return {
+      id: user.id,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      email: user.email,
       role: isRole(user.role?.name) ? user.role.name : null,
     };
   }
@@ -202,7 +429,9 @@ export class UsersRepository {
     const page = options?.page ?? 1;
     const pageSize = options?.pageSize ?? 20;
     const sortBy = options?.sortBy ?? ClientsSortBy.CreatedAt;
-    const ascending = (options?.sortOrder ?? ClientsSortOrder.Descending) === ClientsSortOrder.Ascending;
+    const ascending =
+      (options?.sortOrder ?? ClientsSortOrder.Descending) ===
+      ClientsSortOrder.Ascending;
 
     // Calcul des bornes de pagination pour Postgres
     const from = (page - 1) * pageSize; // calcul de l'offset (indice de départ) pour sauter les lignes des pages antérieures

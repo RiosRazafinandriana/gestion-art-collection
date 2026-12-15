@@ -1,8 +1,6 @@
 import {
-  ChevronDown,
-  LayoutDashboard,
+  CircleUserRound,
   LogOut,
-  Settings,
   ShoppingBag,
   UsersRound,
   X,
@@ -23,22 +21,26 @@ interface NavigationItem {
   to?: string
 }
 
-const overviewItems: NavigationItem[] = [
-  { label: 'Vue d’ensemble', icon: LayoutDashboard },
-]
-
 const managementItems: NavigationItem[] = [
   { label: 'Clients', icon: UsersRound, to: '/admin/dashboard' },
   { label: 'Commandes', icon: ShoppingBag, to: '/admin/orders' },
 ]
 
-function NavigationItemLink({ item, onNavigate }: { item: NavigationItem; onNavigate: () => void }) {
+function NavigationItemLink({
+  item,
+  onNavigate,
+}: {
+  item: NavigationItem
+  onNavigate: () => void
+}) {
   const Icon = item.icon
 
   if (item.to) {
     return (
       <NavLink
-        className={({ isActive }) => `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`}
+        className={({ isActive }) =>
+          `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+        }
         to={item.to}
         onClick={onNavigate}
       >
@@ -107,27 +109,27 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       </div>
 
       <nav className="admin-sidebar__nav" aria-label="Navigation principale">
-        {overviewItems.map((item) => (
-          <NavigationItemLink key={item.label} item={item} onNavigate={onClose} />
-        ))}
-
         <p className="admin-sidebar__section-label">Gestion</p>
         {managementItems.map((item) => (
-          <NavigationItemLink key={item.label} item={item} onNavigate={onClose} />
+          <NavigationItemLink
+            key={item.label}
+            item={item}
+            onNavigate={onClose}
+          />
         ))}
       </nav>
 
       <div className="admin-sidebar__footer">
-        <div className="admin-sidebar__footer-rule" aria-hidden="true" />
-        <button
-          className="admin-sidebar__link admin-sidebar__settings"
-          type="button"
-          aria-disabled="true"
-          title="Cette navigation sera disponible prochainement"
+        <NavLink
+          className={({ isActive }) =>
+            `admin-sidebar__link admin-sidebar__account ${isActive ? 'admin-sidebar__link--active' : ''}`
+          }
+          to="/admin/account"
+          onClick={onClose}
         >
-          <Settings aria-hidden="true" />
-          <span>Paramètres</span>
-        </button>
+          <CircleUserRound aria-hidden="true" />
+          <span>Mon compte</span>
+        </NavLink>
         <div className="admin-sidebar__footer-rule" aria-hidden="true" />
         <button
           className="admin-sidebar__link admin-sidebar__logout"
@@ -137,20 +139,6 @@ function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         >
           <LogOut aria-hidden="true" />
           <span>{isSigningOut ? 'Déconnexion…' : 'Se déconnecter'}</span>
-        </button>
-        <div className="admin-sidebar__footer-rule" aria-hidden="true" />
-        <button
-          className="admin-sidebar__profile"
-          type="button"
-          aria-disabled="true"
-          title="Le menu du profil sera disponible prochainement"
-        >
-          <span className="admin-sidebar__profile-avatar" aria-hidden="true">A</span>
-          <span className="admin-sidebar__profile-copy">
-            <strong>Représentant</strong>
-            <small>Représentant</small>
-          </span>
-          <ChevronDown aria-hidden="true" />
         </button>
       </div>
     </aside>

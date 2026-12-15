@@ -25,6 +25,59 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Password reset configuration
+
+The public `POST /auth/forgot-password` and `POST /auth/reset-password`
+endpoints use opaque, single-use tokens stored as SHA-256 hashes. Password reset
+emails are sent through the Resend HTTP API.
+
+Configure these variables before enabling the feature:
+
+```dotenv
+FRONTEND_BASE_URL=https://portal.example.com
+PASSWORD_RESET_TTL_MINUTES=30
+PASSWORD_RESET_COOLDOWN_SECONDS=120
+RESEND_API_KEY=re_...
+MAIL_FROM=Médusa <noreply@example.com>
+```
+
+Apply the `medusa_collection_password_reset_tokens` definition from
+`database/schema.sql` before deploying the API. The table is protected by RLS
+and is intended to be accessed only with the backend service role.
+
+## Account deletion
+
+The authenticated owner can schedule deletion with
+`POST /users/me/deletion-request` by sending `current_password`. The account is
+immediately locked and its sessions are revoked. During the grace period, the
+owner can restore it with the public, rate-limited
+`POST /auth/cancel-account-deletion` endpoint by sending `email` and `password`.
+
+A daily job runs at 03:00 UTC. Due accounts without order history are physically
+deleted. Accounts with order history are anonymized so that the retained order
+records remain consistent. Purging is deferred while an order is still pending
+or in progress, and the last active administrator cannot schedule deletion.
+
+Configure the retention window and worker batch size if the defaults are not
+suitable:
+
+```dotenv
+ACCOUNT_DELETION_GRACE_DAYS=30
+ACCOUNT_DELETION_PURGE_BATCH_SIZE=50
+```
+
+Apply `database/migrations/20260923_account_deletion.sql` before deploying this
+version of the API. The migration adds the deletion lifecycle fields and
+`auth_version`, which invalidates older credentials whenever security-sensitive
+account state changes.
+
+## Client suspension
+
+Administrators can suspend an active client with
+`PATCH /users/clients/:id/status` and the body `{ "status": "suspended" }`.
+Suspension immediately blocks authentication, increments `auth_version`, and
+revokes the client's existing sessions without deleting account or order data.
+
 ## Project setup
 
 ```bash

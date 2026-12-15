@@ -14,7 +14,7 @@ const tabs: readonly { value: OrdersTab; label: string }[] = [
   { value: 'pending', label: 'À valider' },
   { value: 'in_progress', label: 'En cours' },
   { value: 'active', label: 'Terminées' },
-  { value: 'inactive', label: 'Annulées' },
+  { value: 'cancelled', label: 'Annulées' },
 ]
 
 function getTabId(tab: OrdersTab): string {

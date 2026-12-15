@@ -29,8 +29,43 @@ CREATE TABLE medusa_collection_users (
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     validated_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ,
+    deletion_requested_at TIMESTAMPTZ,
+    deletion_scheduled_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
+    auth_version INTEGER NOT NULL DEFAULT 1,
     CONSTRAINT medusa_collection_users_email_normalized_check CHECK (email = LOWER(BTRIM(email))),
-    CONSTRAINT medusa_collection_users_status_check CHECK (status IN('pending', 'active', 'rejected', 'suspended'))
+    CONSTRAINT medusa_collection_users_status_check CHECK (
+      status IN(
+        'pending',
+        'active',
+        'rejected',
+        'suspended',
+        'deletion_pending',
+        'deletion_processing',
+        'deleted'
+      )
+    ),
+    CONSTRAINT medusa_collection_users_auth_version_check CHECK (auth_version >= 1),
+    CONSTRAINT medusa_collection_users_deletion_dates_check CHECK (
+      (
+        status IN ('deletion_pending', 'deletion_processing')
+        AND deletion_requested_at IS NOT NULL
+        AND deletion_scheduled_at IS NOT NULL
+        AND deleted_at IS NULL
+      )
+      OR (
+        status = 'deleted'
+        AND deletion_requested_at IS NOT NULL
+        AND deletion_scheduled_at IS NOT NULL
+        AND deleted_at IS NOT NULL
+      )
+      OR (
+        status NOT IN ('deletion_pending', 'deletion_processing', 'deleted')
+        AND deletion_requested_at IS NULL
+        AND deletion_scheduled_at IS NULL
+        AND deleted_at IS NULL
+      )
+    )
 );
 
 CREATE TABLE medusa_collection_auth_sessions (
@@ -43,6 +78,17 @@ CREATE TABLE medusa_collection_auth_sessions (
     CONSTRAINT medusa_collection_auth_sessions_token_hash_check CHECK (current_token_hash ~ '^[0-9a-f]{64}$'),
     CONSTRAINT medusa_collection_auth_sessions_expiration_check CHECK (expires_at > created_at)
 );
+
+CREATE TABLE medusa_collection_password_reset_tokens (
+    user_id UUID PRIMARY KEY REFERENCES medusa_collection_users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT medusa_collection_password_reset_tokens_hash_check CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT medusa_collection_password_reset_tokens_expiration_check CHECK (expires_at > created_at)
+);
+
+ALTER TABLE medusa_collection_password_reset_tokens ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE medusa_collection_categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -73,7 +119,16 @@ CREATE TABLE medusa_collection_client_product_instance (
     custom_name VARCHAR(255),
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ,
-    CONSTRAINT medusa_collection_client_product_instance_status_check CHECK (status IN ('pending', 'in_progress', 'active', 'inactive')),
+    archived_at TIMESTAMPTZ,
+    CONSTRAINT medusa_collection_client_product_instance_status_check CHECK (status IN ('pending', 'in_progress', 'active', 'cancelled')),
+    CONSTRAINT medusa_collection_client_product_instance_archive_check
+    CHECK (
+      archived_at IS NULL
+      OR (
+        status = 'active'
+        AND archived_at >= created_at
+      )
+    ),
     CONSTRAINT medusa_collection_client_product_instance_source_index_check CHECK (source_line_index >= 0),
     CONSTRAINT medusa_collection_client_product_instance_source_unique UNIQUE (source_record_id, source_line_index),
     CONSTRAINT medusa_collection_client_product_instance_custom_name_check
@@ -91,12 +146,19 @@ CREATE TABLE medusa_collection_client_product_instance_images (
     instance_id UUID NOT NULL REFERENCES medusa_collection_client_product_instance(id) ON DELETE CASCADE,
     storage_path TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    CONSTRAINT medusa_collection_client_product_instance_images_storage_path_unique UNIQUE (storage_path)
+    CONSTRAINT medusa_collection_instance_images_storage_path_unique UNIQUE (storage_path)
 );
 
 -- ===========================================================================
 -- INDEXES
 -- ===========================================================================
+
+CREATE INDEX medusa_collection_password_reset_tokens_expiration_idx
+ON medusa_collection_password_reset_tokens(expires_at);
+
+CREATE INDEX medusa_collection_users_deletion_schedule_idx
+ON medusa_collection_users(status, deletion_scheduled_at)
+WHERE status IN ('deletion_pending', 'deletion_processing');
 
 CREATE INDEX medusa_collection_client_product_instance_images_instance_id_idx
 ON medusa_collection_client_product_instance_images(instance_id);
@@ -104,8 +166,8 @@ ON medusa_collection_client_product_instance_images(instance_id);
 CREATE INDEX medusa_collection_client_product_instance_client_created_idx
 ON medusa_collection_client_product_instance(client_id, created_at DESC, id DESC);
 
-CREATE INDEX medusa_collection_client_product_instance_client_status_idx
-ON medusa_collection_client_product_instance(client_id, status);
+CREATE INDEX medusa_collection_client_product_instance_client_status_archived_idx
+ON medusa_collection_client_product_instance(client_id, status, archived_at);
 
 -- ===========================================================================
 -- INITIAL DATA
@@ -130,6 +192,26 @@ VALUES (
     'medusa-collection-client-product-instance-images',
     'medusa-collection-client-product-instance-images',
     FALSE,
+    10485760,
+    ARRAY['image/jpeg', 'image/png', 'image/webp']::TEXT[]
+)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+INSERT INTO storage.buckets (
+    id,
+    name,
+    public,
+    file_size_limit,
+    allowed_mime_types
+)
+VALUES (
+    'medusa-collection-product-images',
+    'medusa-collection-product-images',
+    TRUE,
     10485760,
     ARRAY['image/jpeg', 'image/png', 'image/webp']::TEXT[]
 )

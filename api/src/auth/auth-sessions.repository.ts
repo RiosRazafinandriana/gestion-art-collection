@@ -82,4 +82,31 @@ export class AuthSessionsRepository {
       );
     }
   }
+
+  async revokeAllSessionsForUser(userId: string): Promise<void> {
+    const { error } = await this.supabase
+      .from('medusa_collection_auth_sessions')
+      .update({ revoked_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .is('revoked_at', null);
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to revoke authentication sessions',
+      );
+    }
+  }
+
+  async deleteAllSessionsForUser(userId: string): Promise<void> {
+    const { error } = await this.supabase
+      .from('medusa_collection_auth_sessions')
+      .delete()
+      .eq('user_id', userId);
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to delete authentication sessions',
+      );
+    }
+  }
 }

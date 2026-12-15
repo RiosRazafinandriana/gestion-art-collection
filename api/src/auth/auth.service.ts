@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { Role } from '../common/auth/role.enum';
 import { UserStatus } from '../common/auth/user-status.enum';
 import { UsersRepository } from '../users/users.repository';
@@ -8,8 +11,9 @@ import { AuthSessionsRepository } from './auth-sessions.repository';
 import { AuthTokenService } from './auth-token.service';
 import type { TokenPair } from './auth.types';
 import type { RegisterDto } from './dto/register.dto';
+import { PasswordHashService } from './password-hash.service';
+import { PasswordResetTokensRepository } from './password-reset/password-reset-tokens.repository';
 
-const PASSWORD_HASH_ROUNDS = 12;
 const INVALID_PASSWORD_HASH =
   '$2b$12$Mypp5M8ouyuK3YYSBmUmxO8VRZs9DGZtxWZ9yP2Id1wvl/ED9.y/S';
 
@@ -19,14 +23,13 @@ export class AuthService {
     private readonly usersRepository: UsersRepository,
     private readonly sessionsRepository: AuthSessionsRepository,
     private readonly tokenService: AuthTokenService,
+    private readonly passwordHashService: PasswordHashService,
+    private readonly passwordResetTokensRepository: PasswordResetTokensRepository,
   ) {}
 
   async register(request: RegisterDto): Promise<void> {
     const firstName = request.first_name.trim();
-    const passwordHash = await bcrypt.hash(
-      request.password,
-      PASSWORD_HASH_ROUNDS,
-    );
+    const passwordHash = await this.passwordHashService.hash(request.password);
 
     await this.usersRepository.createClient({
       lastName: request.last_name.trim(),
@@ -44,7 +47,7 @@ export class AuthService {
     const user = await this.usersRepository.findByEmail(
       email.trim().toLowerCase(),
     );
-    const passwordMatches = await this.passwordMatches(
+    const passwordMatches = await this.passwordHashService.matches(
       password,
       user?.passwordHash ?? INVALID_PASSWORD_HASH,
     );
@@ -64,6 +67,7 @@ export class AuthService {
     const tokens = await this.tokenService.createTokenPair(
       user.id,
       user.role,
+      user.authVersion,
       sessionId,
       expiresAt,
     );
@@ -84,7 +88,12 @@ export class AuthService {
     const payload = await this.tokenService.verifyRefreshToken(refreshToken);
     const user = await this.usersRepository.findById(payload.sub);
 
-    if (!user || user.status !== UserStatus.Active || !user.role) {
+    if (
+      !user ||
+      user.status !== UserStatus.Active ||
+      !user.role ||
+      user.authVersion !== payload.authVersion
+    ) {
       await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
@@ -93,6 +102,7 @@ export class AuthService {
     const tokens = await this.tokenService.createTokenPair(
       user.id,
       user.role,
+      user.authVersion,
       payload.sid,
       expiresAt,
     );
@@ -124,14 +134,37 @@ export class AuthService {
     await this.sessionsRepository.revokeSession(payload.sid, payload.sub);
   }
 
-  private async passwordMatches(
-    password: string,
-    passwordHash: string,
-  ): Promise<boolean> {
-    try {
-      return await bcrypt.compare(password, passwordHash);
-    } catch {
-      return false;
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    const user = await this.usersRepository.findById(userId);
+    const currentPasswordMatches = await this.passwordHashService.matches(
+      currentPassword,
+      user?.passwordHash ?? INVALID_PASSWORD_HASH,
+    );
+
+    if (!user || !currentPasswordMatches) {
+      throw new UnauthorizedException('Current password is incorrect');
     }
+
+    if (newPassword === currentPassword) {
+      throw new BadRequestException(
+        'New password must be different from current password',
+      );
+    }
+
+    const passwordHash = await this.passwordHashService.hash(newPassword);
+
+    await this.usersRepository.updatePassword(
+      userId,
+      passwordHash,
+      user.authVersion,
+    );
+    await Promise.all([
+      this.sessionsRepository.revokeAllSessionsForUser(userId),
+      this.passwordResetTokensRepository.deleteForUser(userId),
+    ]);
   }
 }

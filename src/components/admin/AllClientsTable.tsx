@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import {
+  Ban,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -31,10 +32,12 @@ interface AllClientsTableProps {
   sortDirection: ClientSortDirection
   onSort: () => void
   onViewProfile: (client: ClientSummary, trigger: HTMLButtonElement) => void
+  onSuspend: (client: ClientSummary, trigger: HTMLButtonElement) => void
   onPageChange: (page: number) => void
   onRowsPerPageChange: (rowsPerPage: number) => void
   isLoading?: boolean
   hasError?: boolean
+  suspendingClientId?: string | null
   onRetry?: () => void
 }
 
@@ -122,10 +125,12 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
     sortDirection,
     onSort,
     onViewProfile,
+    onSuspend,
     onPageChange,
     onRowsPerPageChange,
     isLoading = false,
     hasError = false,
+    suspendingClientId = null,
     onRetry,
   }, forwardedRef) {
     const summaryRef = useRef<HTMLParagraphElement>(null)
@@ -271,6 +276,22 @@ const AllClientsTable = forwardRef<AllClientsTableHandle, AllClientsTableProps>(
                             <Eye aria-hidden="true" />
                             <span>Voir le profil</span>
                           </button>
+                          {isActive && (
+                            <button
+                              className="admin-action-button admin-action-button--suspend"
+                              type="button"
+                              aria-label={`Suspendre le compte de ${fullName}`}
+                              disabled={suspendingClientId !== null}
+                              onClick={(event) => onSuspend(client, event.currentTarget)}
+                            >
+                              {suspendingClientId === client.id ? (
+                                <LoaderCircle className="admin-action-button__spinner" aria-hidden="true" />
+                              ) : (
+                                <Ban aria-hidden="true" />
+                              )}
+                              <span>{suspendingClientId === client.id ? 'Suspension…' : 'Suspendre'}</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

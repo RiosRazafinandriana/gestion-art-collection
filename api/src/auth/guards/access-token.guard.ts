@@ -35,9 +35,12 @@ export class AccessTokenGuard implements CanActivate {
 
     const token = this.extractBearerToken(request.headers.authorization);
     const payload = await this.tokenService.verifyAccessToken(token);
-    const status = await this.usersRepository.findStatusById(payload.sub);
+    const authState = await this.usersRepository.findAuthStateById(payload.sub);
 
-    if (status !== UserStatus.Active) {
+    if (
+      authState?.status !== UserStatus.Active ||
+      authState.authVersion !== payload.authVersion
+    ) {
       throw new UnauthorizedException('Invalid or expired access token');
     }
 

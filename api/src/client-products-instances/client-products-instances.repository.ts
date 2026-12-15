@@ -33,6 +33,7 @@ export type CreateInstancesResult = 'created' | 'already_processed';
 
 export interface InstanceRecord {
   status: InstancesStatus;
+  archived_at: string | null;
 }
 
 export interface InstanceImageRecord {
@@ -45,6 +46,7 @@ export interface OwnedInstanceImageRecord {
   id: string;
   storage_path: string;
   instanceStatus: InstancesStatus;
+  instanceArchivedAt: string | null;
 }
 
 export interface ClientCollectionRecord {
@@ -184,6 +186,7 @@ interface OwnedInstanceImageRow {
   storage_path: string;
   instance: {
     status: InstancesStatus;
+    archived_at: string | null;
   };
 }
 
@@ -384,6 +387,7 @@ export class ClientsProductsInstancesRepository {
       .eq('id', id)
       .eq('client_id', clientId)
       .eq('status', InstancesStatus.ACTIVE)
+      .is('archived_at', null)
       .order('created_at', {
         ascending: false,
         referencedTable: 'images',
@@ -500,7 +504,8 @@ export class ClientsProductsInstancesRepository {
         head: true,
       })
       .eq('client_id', clientId)
-      .eq('status', InstancesStatus.ACTIVE);
+      .eq('status', InstancesStatus.ACTIVE)
+      .is('archived_at', null);
 
     if (search) {
       query = query.ilike('product.name', `%${search}%`);
@@ -527,7 +532,8 @@ export class ClientsProductsInstancesRepository {
       .from('medusa_collection_client_product_instance')
       .select(CLIENT_COLLECTION_GROUP_SELECTION)
       .eq('client_id', clientId)
-      .eq('status', InstancesStatus.ACTIVE);
+      .eq('status', InstancesStatus.ACTIVE)
+      .is('archived_at', null);
 
     if (search) {
       query = query.ilike('product.name', `%${search}%`);
@@ -557,7 +563,8 @@ export class ClientsProductsInstancesRepository {
       .from('medusa_collection_client_product_instance')
       .select(selection, selectOptions)
       .eq('client_id', clientId)
-      .eq('status', InstancesStatus.ACTIVE);
+      .eq('status', InstancesStatus.ACTIVE)
+      .is('archived_at', null);
 
     if (productId) {
       query = query.eq('product_id', productId);
@@ -620,7 +627,7 @@ export class ClientsProductsInstancesRepository {
       throw new InternalServerErrorException('Unable to save images');
     }
 
-    return data as InstanceImageRecord[];
+    return data;
   }
 
   async findOwnedImage(
@@ -636,6 +643,7 @@ export class ClientsProductsInstancesRepository {
           storage_path,
           instance:medusa_collection_client_product_instance!inner(
             status,
+            archived_at,
             client_id
           )
         `,
@@ -659,6 +667,7 @@ export class ClientsProductsInstancesRepository {
       id: image.id,
       storage_path: image.storage_path,
       instanceStatus: image.instance.status,
+      instanceArchivedAt: image.instance.archived_at,
     };
   }
 
@@ -738,7 +747,12 @@ export class ClientsProductsInstancesRepository {
     let query = this.supabase
       .from('medusa_collection_client_product_instance')
       .select(selection, selectOptions)
-      .eq('client.status', UserStatus.Active)
+      .in('client.status', [
+        UserStatus.Active,
+        UserStatus.DeletionPending,
+        UserStatus.DeletionProcessing,
+        UserStatus.Deleted,
+      ])
       .eq('client.role.name', Role.Client);
 
     if (search) {
@@ -791,7 +805,7 @@ export class ClientsProductsInstancesRepository {
         [InstancesStatus.PENDING]: 0,
         [InstancesStatus.IN_PROGRESS]: 0,
         [InstancesStatus.ACTIVE]: 0,
-        [InstancesStatus.INACTIVE]: 0,
+        [InstancesStatus.CANCELLED]: 0,
       },
     );
   }
@@ -915,7 +929,7 @@ export class ClientsProductsInstancesRepository {
         [InstancesStatus.PENDING]: 0,
         [InstancesStatus.IN_PROGRESS]: 0,
         [InstancesStatus.ACTIVE]: 0,
-        [InstancesStatus.INACTIVE]: 0,
+        [InstancesStatus.CANCELLED]: 0,
       },
     );
   }
@@ -1004,7 +1018,7 @@ export class ClientsProductsInstancesRepository {
   ): Promise<InstanceRecord | null> {
     let query = this.supabase
       .from('medusa_collection_client_product_instance')
-      .select('status')
+      .select('status, archived_at')
       .eq('id', id);
 
     if (clientId) {
@@ -1021,7 +1035,57 @@ export class ClientsProductsInstancesRepository {
       return null;
     }
 
-    return { status: data.status as InstancesStatus };
+    return {
+      status: data.status as InstancesStatus,
+      archived_at: data.archived_at as string | null,
+    };
+  }
+
+  async archiveOwnedActiveInstance(
+    id: string,
+    clientId: string,
+    archivedAt: string,
+  ): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance')
+      .update({ archived_at: archivedAt })
+      .eq('id', id)
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE)
+      .is('archived_at', null)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to archive instance');
+    }
+
+    return data !== null;
+  }
+
+  async updateCustomName(
+    id: string,
+    clientId: string,
+    customName: string | null,
+  ): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from('medusa_collection_client_product_instance')
+      .update({
+        custom_name: customName,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .eq('client_id', clientId)
+      .eq('status', InstancesStatus.ACTIVE)
+      .is('archived_at', null)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Unable to update custom name');
+    }
+
+    return data !== null;
   }
 
   async updateStatus(

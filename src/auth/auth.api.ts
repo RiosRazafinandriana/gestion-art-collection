@@ -1,5 +1,9 @@
 import { apiRequest } from '../api/http'
-import type { LoginRequest, RegisterClientRequest, TokenPair } from './auth.types'
+import type {
+  LoginRequest,
+  RegisterClientRequest,
+  TokenPair,
+} from './auth.types'
 
 interface RegisterResponse {
   message: string
@@ -35,8 +39,27 @@ function validateTokenPair(value: unknown): TokenPair {
   return candidate as TokenPair
 }
 
-export async function registerClient(request: RegisterClientRequest): Promise<void> {
+export async function registerClient(
+  request: RegisterClientRequest,
+): Promise<void> {
   await apiRequest<RegisterResponse>('/auth/register', {
+    method: 'POST',
+    body: request,
+  })
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await apiRequest<{ message: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  })
+}
+
+export async function resetPassword(request: {
+  token: string
+  new_password: string
+}): Promise<void> {
+  await apiRequest<void>('/auth/reset-password', {
     method: 'POST',
     body: request,
   })
@@ -51,7 +74,9 @@ export async function login(request: LoginRequest): Promise<TokenPair> {
   return validateTokenPair(response)
 }
 
-export async function refreshAuthSession(refreshToken: string): Promise<TokenPair> {
+export async function refreshAuthSession(
+  refreshToken: string,
+): Promise<TokenPair> {
   const response = await apiRequest<unknown>('/auth/refresh', {
     method: 'POST',
     body: { refresh_token: refreshToken },
@@ -60,7 +85,10 @@ export async function refreshAuthSession(refreshToken: string): Promise<TokenPai
   return validateTokenPair(response)
 }
 
-export async function logoutAuthSession(accessToken: string, refreshToken: string): Promise<void> {
+export async function logoutAuthSession(
+  accessToken: string,
+  refreshToken: string,
+): Promise<void> {
   await apiRequest<void>('/auth/logout', {
     method: 'POST',
     headers: {

@@ -42,7 +42,7 @@ const orderStatusLabels: Record<OrderStatus, string> = {
   pending: 'À valider',
   in_progress: 'En cours',
   active: 'Terminée',
-  inactive: 'Annulée',
+  cancelled: 'Annulée',
 }
 
 function ClientOrderDetailsDialog({

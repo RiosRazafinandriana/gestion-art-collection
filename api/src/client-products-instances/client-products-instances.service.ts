@@ -195,8 +195,11 @@ export class ClientsProductsInstancesService {
       throw new NotFoundException('Instance not found');
     }
 
-    if (instance.status !== InstancesStatus.ACTIVE) {
-      throw new ConflictException('Instance is not active');
+    if (
+      instance.status !== InstancesStatus.ACTIVE ||
+      instance.archived_at !== null
+    ) {
+      throw new ConflictException('Instance is not available');
     }
 
     const preparedImages = this.prepareImages(instanceId, clientId, files);
@@ -262,8 +265,11 @@ export class ClientsProductsInstancesService {
       throw new NotFoundException('Image not found');
     }
 
-    if (image.instanceStatus !== InstancesStatus.ACTIVE) {
-      throw new ConflictException('Instance is not active');
+    if (
+      image.instanceStatus !== InstancesStatus.ACTIVE ||
+      image.instanceArchivedAt !== null
+    ) {
+      throw new ConflictException('Instance is not available');
     }
 
     await this.imagesStorage.remove([image.storage_path]);
@@ -439,6 +445,87 @@ export class ClientsProductsInstancesService {
       createdCount: productIds.length,
       alreadyProcessed: false,
     };
+  }
+
+  async archiveClientCollectionInstance(
+    instanceId: string,
+    clientId: string,
+  ): Promise<void> {
+    const instance = await this.instancesRepository.findById(
+      instanceId,
+      clientId,
+    );
+
+    if (!instance) {
+      throw new NotFoundException('Instance not found');
+    }
+
+    if (instance.archived_at !== null) {
+      return;
+    }
+
+    if (instance.status !== InstancesStatus.ACTIVE) {
+      throw new ConflictException('Only active instances can be archived');
+    }
+
+    const archived = await this.instancesRepository.archiveOwnedActiveInstance(
+      instanceId,
+      clientId,
+      new Date().toISOString(),
+    );
+
+    if (archived) {
+      return;
+    }
+
+    const currentInstance = await this.instancesRepository.findById(
+      instanceId,
+      clientId,
+    );
+
+    if (!currentInstance) {
+      throw new NotFoundException('Instance not found');
+    }
+
+    if (currentInstance.archived_at !== null) {
+      return;
+    }
+
+    throw new ConflictException('Instance state has changed');
+  }
+
+  async updateCustomName(
+    instanceId: string,
+    clientId: string,
+    customName: string | null,
+  ): Promise<{ customName: string | null }> {
+    const instance = await this.instancesRepository.findById(
+      instanceId,
+      clientId,
+    );
+
+    if (!instance) {
+      throw new NotFoundException('Instance not found');
+    }
+
+    if (
+      instance.status !== InstancesStatus.ACTIVE ||
+      instance.archived_at !== null
+    ) {
+      throw new ConflictException('Instance is not available');
+    }
+
+    const updated = await this.instancesRepository.updateCustomName(
+      instanceId,
+      clientId,
+      customName,
+    );
+
+    if (!updated) {
+      throw new ConflictException('Instance state has changed');
+    }
+
+    return { customName };
   }
 
   async updateStatus(

@@ -70,7 +70,7 @@ const orderStatusLabels: Record<OrderStatus, string> = {
   pending: 'À valider',
   in_progress: 'En cours',
   active: 'Terminée',
-  inactive: 'Annulée',
+  cancelled: 'Annulée',
 }
 
 function getFullName(order: AdminOrderSummary): string {
@@ -271,7 +271,7 @@ const OrdersTable = forwardRef<OrdersTableHandle, OrdersTableProps>(function Ord
                 const isValidating = processingOrder?.orderId === order.id
                   && processingOrder.targetStatus === 'in_progress'
                 const isCancelling = processingOrder?.orderId === order.id
-                  && processingOrder.targetStatus === 'inactive'
+                  && processingOrder.targetStatus === 'cancelled'
                 const isCompleting = processingOrder?.orderId === order.id
                   && processingOrder.targetStatus === 'active'
                 const actionsDisabled = processingOrder !== null

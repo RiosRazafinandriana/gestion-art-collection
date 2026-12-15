@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react'
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  UserRound,
+} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Brand from '../components/Brand'
 import DecorativeFrame from '../components/DecorativeFrame'
@@ -7,6 +14,7 @@ import OrnamentRule from '../components/OrnamentRule'
 import PageShell from '../components/PageShell'
 import SecurityNote from '../components/SecurityNote'
 import { registerClient } from '../auth/auth.api'
+import { hasValidPasswordByteLength } from '../validation/password'
 
 type ApiErrorShape = {
   status?: unknown
@@ -30,12 +38,15 @@ function getErrorStatus(error: unknown): number | null {
 function RegisterPage() {
   const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
-  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false)
+  const [showPasswordConfirmation, setShowPasswordConfirmation] =
+    useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
-  const [passwordConfirmationError, setPasswordConfirmationError] = useState<string | null>(null)
+  const [passwordConfirmationError, setPasswordConfirmationError] = useState<
+    string | null
+  >(null)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -49,7 +60,9 @@ function RegisterPage() {
     const lastName = String(formData.get('last_name') ?? '').trim()
     const email = String(formData.get('email') ?? '').trim()
     const password = String(formData.get('password') ?? '')
-    const passwordConfirmation = String(formData.get('password_confirmation') ?? '')
+    const passwordConfirmation = String(
+      formData.get('password_confirmation') ?? '',
+    )
 
     setFormError(null)
     setEmailError(null)
@@ -61,9 +74,7 @@ function RegisterPage() {
       return
     }
 
-    const passwordByteLength = new TextEncoder().encode(password).length
-
-    if (passwordByteLength < 8 || passwordByteLength > 72) {
+    if (!hasValidPasswordByteLength(password)) {
       setPasswordError('Le mot de passe doit contenir entre 8 et 72 octets.')
       return
     }
@@ -89,11 +100,17 @@ function RegisterPage() {
       if (status === 409) {
         setEmailError('Un compte existe déjà avec cette adresse e-mail.')
       } else if (status === 400) {
-        setFormError('Certaines informations sont invalides. Vérifiez les champs du formulaire.')
+        setFormError(
+          'Certaines informations sont invalides. Vérifiez les champs du formulaire.',
+        )
       } else if (status !== null && status >= 500) {
-        setFormError('Le service est momentanément indisponible. Veuillez réessayer plus tard.')
+        setFormError(
+          'Le service est momentanément indisponible. Veuillez réessayer plus tard.',
+        )
       } else if (error instanceof TypeError) {
-        setFormError('Impossible de joindre le service. Vérifiez votre connexion puis réessayez.')
+        setFormError(
+          'Impossible de joindre le service. Vérifiez votre connexion puis réessayez.',
+        )
       } else {
         setFormError('La création du compte a échoué. Veuillez réessayer.')
       }
@@ -118,14 +135,32 @@ function RegisterPage() {
                 <label htmlFor="register-first-name">Prénom</label>
                 <div className="field">
                   <UserRound aria-hidden="true" />
-                  <input id="register-first-name" name="first_name" type="text" autoComplete="given-name" placeholder="Votre prénom" maxLength={255} disabled={isSubmitting} required />
+                  <input
+                    id="register-first-name"
+                    name="first_name"
+                    type="text"
+                    autoComplete="given-name"
+                    placeholder="Votre prénom"
+                    maxLength={255}
+                    disabled={isSubmitting}
+                    required
+                  />
                 </div>
               </div>
               <div className="register-field-group">
                 <label htmlFor="register-last-name">Nom</label>
                 <div className="field">
                   <UserRound aria-hidden="true" />
-                  <input id="register-last-name" name="last_name" type="text" autoComplete="family-name" placeholder="Votre nom" maxLength={255} disabled={isSubmitting} required />
+                  <input
+                    id="register-last-name"
+                    name="last_name"
+                    type="text"
+                    autoComplete="family-name"
+                    placeholder="Votre nom"
+                    maxLength={255}
+                    disabled={isSubmitting}
+                    required
+                  />
                 </div>
               </div>
               <div className="register-field-group register-field-group--wide">
@@ -140,13 +175,23 @@ function RegisterPage() {
                     placeholder="votre@email.com"
                     maxLength={254}
                     aria-invalid={emailError ? true : undefined}
-                    aria-describedby={emailError ? 'register-email-error' : undefined}
+                    aria-describedby={
+                      emailError ? 'register-email-error' : undefined
+                    }
                     onInput={() => setEmailError(null)}
                     disabled={isSubmitting}
                     required
                   />
                 </div>
-                {emailError && <p id="register-email-error" className="field-error" role="alert">{emailError}</p>}
+                {emailError && (
+                  <p
+                    id="register-email-error"
+                    className="field-error"
+                    role="alert"
+                  >
+                    {emailError}
+                  </p>
+                )}
               </div>
               <div className="register-field-group">
                 <label htmlFor="register-password">Mot de passe</label>
@@ -159,19 +204,41 @@ function RegisterPage() {
                     autoComplete="new-password"
                     placeholder="Votre mot de passe"
                     aria-invalid={passwordError ? true : undefined}
-                    aria-describedby={passwordError ? 'register-password-error' : undefined}
+                    aria-describedby={
+                      passwordError ? 'register-password-error' : undefined
+                    }
                     onInput={() => setPasswordError(null)}
                     disabled={isSubmitting}
                     required
                   />
-                  <button className="eye-button" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} disabled={isSubmitting}>
+                  <button
+                    className="eye-button"
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={
+                      showPassword
+                        ? 'Masquer le mot de passe'
+                        : 'Afficher le mot de passe'
+                    }
+                    disabled={isSubmitting}
+                  >
                     {showPassword ? <EyeOff /> : <Eye />}
                   </button>
                 </div>
-                {passwordError && <p id="register-password-error" className="field-error" role="alert">{passwordError}</p>}
+                {passwordError && (
+                  <p
+                    id="register-password-error"
+                    className="field-error"
+                    role="alert"
+                  >
+                    {passwordError}
+                  </p>
+                )}
               </div>
               <div className="register-field-group">
-                <label htmlFor="register-password-confirmation">Confirmation</label>
+                <label htmlFor="register-password-confirmation">
+                  Confirmation
+                </label>
                 <div className="field">
                   <LockKeyhole aria-hidden="true" />
                   <input
@@ -181,25 +248,56 @@ function RegisterPage() {
                     autoComplete="new-password"
                     placeholder="Confirmez le mot de passe"
                     aria-invalid={passwordConfirmationError ? true : undefined}
-                    aria-describedby={passwordConfirmationError ? 'register-password-confirmation-error' : undefined}
+                    aria-describedby={
+                      passwordConfirmationError
+                        ? 'register-password-confirmation-error'
+                        : undefined
+                    }
                     onInput={() => setPasswordConfirmationError(null)}
                     disabled={isSubmitting}
                     required
                   />
-                  <button className="eye-button" type="button" onClick={() => setShowPasswordConfirmation((value) => !value)} aria-label={showPasswordConfirmation ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'} disabled={isSubmitting}>
+                  <button
+                    className="eye-button"
+                    type="button"
+                    onClick={() =>
+                      setShowPasswordConfirmation((value) => !value)
+                    }
+                    aria-label={
+                      showPasswordConfirmation
+                        ? 'Masquer la confirmation du mot de passe'
+                        : 'Afficher la confirmation du mot de passe'
+                    }
+                    disabled={isSubmitting}
+                  >
                     {showPasswordConfirmation ? <EyeOff /> : <Eye />}
                   </button>
                 </div>
                 {passwordConfirmationError && (
-                  <p id="register-password-confirmation-error" className="field-error" role="alert">
+                  <p
+                    id="register-password-confirmation-error"
+                    className="field-error"
+                    role="alert"
+                  >
                     {passwordConfirmationError}
                   </p>
                 )}
               </div>
             </div>
-            {formError && <p className="form-error" role="alert">{formError}</p>}
-            <button className="submit-button" type="submit" disabled={isSubmitting}>
-              <span>{isSubmitting ? 'Création en cours…' : 'Créer mon compte'}</span><ArrowRight aria-hidden="true" />
+            {formError && (
+              <p className="form-error" role="alert">
+                {formError}
+              </p>
+            )}
+            <button
+              className="submit-button"
+              type="submit"
+              disabled={isSubmitting}
+            >
+              <span>
+                {isSubmitting ? 'Création en cours…' : 'Créer mon compte'}
+              </span>
+              <ArrowRight aria-hidden="true" />
             </button>
           </form>
         </section>
